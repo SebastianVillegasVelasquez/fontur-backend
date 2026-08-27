@@ -1,0 +1,14 @@
+# IDLE
+.idea
+*/.idea
+
+# Python environment
+venv/
+__pycache__/
+/__pycache__/
+
+# External tools
+.todo
+
+# HTTP files (avoid committing sensitive information)
+*.http
