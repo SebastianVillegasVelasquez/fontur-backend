@@ -9,3 +9,6 @@ __pycache__/
 
 # External tools
 .todo
+
+# HTTP files (avoid committing sensitive information)
+*.http
