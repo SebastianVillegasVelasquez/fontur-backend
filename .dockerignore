@@ -1,0 +1,41 @@
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environment
+.venv
+venv/
+ENV/
+env/
+
+# Testing
+tests/
+.pytest_cache
+.coverage
+htmlcov/
+
+# UV
+uv.lock
+
+# Docker
+Dockerfile
+.dockerignore
+compose.yaml
+
+# Documentation
+README.md
+
+# Other
+.DS_Store
+*.log
