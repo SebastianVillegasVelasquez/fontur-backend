@@ -12,3 +12,7 @@ __pycache__/
 
 # HTTP files (avoid committing sensitive information)
 *.http
+
+# Docs and data
+*/data/
+src/app/rag/data/
