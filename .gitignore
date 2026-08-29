@@ -1,3 +1,7 @@
+# Environment Variables
+.env
+*/.env
+
 # IDLE
 .idea
 */.idea
