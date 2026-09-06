@@ -1,9 +1,13 @@
+import structlog
 from llama_index.core import VectorStoreIndex
+from llama_index.core.response_synthesizers import ResponseMode
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.vector_stores.postgres import PGVectorStore
 
 from app.core.config import ProjectConfig
-from app.rag.schemas import PromptRequest, PromptResponse
+from app.rag.schemas import PromptRequest
+
+logger = structlog.get_logger()
 
 
 async def connect_to_index(embedding_model: HuggingFaceEmbedding) -> VectorStoreIndex:
@@ -45,9 +49,7 @@ async def build_vector_store() -> PGVectorStore:
     )
 
 
-async def retrieve_documents(
-    request: PromptRequest, vector_index: VectorStoreIndex
-) -> PromptResponse:
+async def retrieve_documents(request: PromptRequest, vector_index: VectorStoreIndex):
     """
 
 
@@ -56,7 +58,16 @@ async def retrieve_documents(
     :return: PromptResponse
     """
 
+    from llama_index.core import get_response_synthesizer
+
+    from app.rag.prompts import get_prompt_template
     from app.rag.retrieval import retrieve
 
-    response = await retrieve(vector_index=vector_index, query=request.query)
-    return PromptResponse(response=response)
+    nodes = await retrieve(vector_index=vector_index, query=request.query)
+    synthesizer = get_response_synthesizer(
+        llm=ProjectConfig.llm_model,
+        response_mode=ResponseMode.COMPACT,
+        text_qa_template=get_prompt_template(),
+    )
+    response = synthesizer.synthesize(query=request.query, nodes=nodes)
+    return response.response  # ty: ignore[unresolved-attribute, unresolved-attribute]
