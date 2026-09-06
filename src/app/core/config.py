@@ -3,14 +3,26 @@ from app.core.utils import ENV_PATH
 
 
 class _ProjectConfig(BaseSettings):
+    # APP
+    DEBUG_MODE: bool = False
+
     # LLM
     LLM_KEY: str | None = None
-    LLM_MODEL: str | None = None
+    LLM_MODEL: str
     LLM_CONTEXT_WINDOW: int = 4096
     LLM_REQUEST_TIMEOUT: float | None = 360.0
 
     # Embeddings
     EMBEDDING_MODEL: str | None = None
+
+    #PG vector
+    PGVECTOR_DATABASE: str
+    PGVECTOR_USER: str
+    PGVECTOR_PASSWORD: str
+    PGVECTOR_HOST: str
+    PGVECTOR_PORT: str
+    PGVECTOR_TABLE_NAME: str
+    PGVECTOR_SCHEMA: str
 
     # Properties
     """
@@ -41,6 +53,23 @@ class _ProjectConfig(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_PATH,
                                       env_file_encoding="utf-8",
                                       extra="allow")
+
+    def __repr__(self) -> str:
+        return (f"<ProjectConfig: {self.DEBUG_MODE}\n"
+                f"LLM_MODEL={self.LLM_MODEL}>\n"
+                f"LLM_KEY={self.LLM_KEY}>\n"
+                f"EMBEDDING_MODEL={self.EMBEDDING_MODEL}>\n"
+                f"LLM_CONTEXT_WINDOW={self.LLM_CONTEXT_WINDOW}>\n"
+                f"LLM_REQUEST_TIMEOUT={self.LLM_REQUEST_TIMEOUT}>\n"
+                f"PG_DATABASE={self.PGVECTOR_DATABASE}>\n"
+                f"PG_TABLE_NAME={self.PGVECTOR_TABLE_NAME}>\n"
+                f"PG_SCHEMA={self.PGVECTOR_SCHEMA}>\n"
+                f"PG_USER={self.PGVECTOR_USER}>\n"
+                f"PG_HOST={self.PGVECTOR_HOST}>\n"
+                f"PG_PORT={self.PGVECTOR_PORT}>\n"
+                f"TABLE_NAME={self.PGVECTOR_TABLE_NAME}>\n>"
+                f"DEBUG_MODE={self.DEBUG_MODE}>\n"
+                )
 
 
 
