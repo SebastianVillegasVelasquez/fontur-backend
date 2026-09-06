@@ -1,3 +1,7 @@
+# Environment Variables
+.env
+*/.env
+
 # IDLE
 .idea
 */.idea
@@ -12,3 +16,7 @@ __pycache__/
 
 # HTTP files (avoid committing sensitive information)
 *.http
+
+# Docs and data
+*/data/
+src/app/rag/data/
