@@ -1,0 +1,14 @@
+class RagException(Exception):
+    """Base class for RAG components"""
+
+
+class RetrievalError(RagException):
+    """Error during retrieval (ej. DB, index, embedding_model)"""
+
+
+class NoRelevantContextError(RagException):
+    """Retriever not found any relevant context"""
+
+
+class GenerationError(RagException):
+    """The LLM model fails at generating a response to the user query"""

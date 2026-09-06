@@ -1,0 +1,45 @@
+import time
+from contextlib import asynccontextmanager
+from typing import Any
+
+import structlog
+from fastapi import FastAPI
+
+from app.core.config import ProjectConfig
+from app.core.logging import configure_logging
+from app.rag.service import connect_to_index
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    configure_logging()
+
+    logger: Any = structlog.get_logger()
+
+    logger.info("Turning on the system!")
+
+    try:
+        logger.info("Loading the embedding model...")
+        start = time.perf_counter()
+        app.state.hg_model = ProjectConfig.embedding_model
+        duration = time.perf_counter() - start
+        logger.info(
+            "embedding_model_loaded",
+            model=ProjectConfig.EMBEDDING_MODEL,
+            duration_seconds=round(duration, 2),
+        )
+
+    except ValueError as e:
+        logger.error("embedding_model_load_failed", error=str(e))
+
+    app.state.vector_index = await connect_to_index(app.state.hg_model)
+
+    logger.info("System turned on successfully!")
+
+    yield
+    logger.info("Turning off the system...")
+
+    logger.info("Deleting the HuggingFace model...")
+    del app.state.hg_model
+    logger.info("Model deleted successfully!")
+    logger.info("System turned off successfully!")
