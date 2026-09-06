@@ -1,5 +1,11 @@
 from llama_index.core import VectorStoreIndex
 from llama_index.core.base.base_retriever import BaseRetriever
+from llama_index.core.schema import NodeWithScore
+from structlog import get_logger
+
+from app.core.exceptions import NoRelevantContextError
+
+logger = get_logger()
 
 
 async def build_retriever(
@@ -20,7 +26,7 @@ async def build_retriever(
     return retriever
 
 
-async def retrieve(vector_index: VectorStoreIndex, query: str) -> str:
+async def retrieve(vector_index: VectorStoreIndex, query: str) -> list[NodeWithScore]:
     """
 
     :param query:
@@ -29,4 +35,11 @@ async def retrieve(vector_index: VectorStoreIndex, query: str) -> str:
     """
     retriever = await build_retriever(vector_index=vector_index, top_k=5)
     docs = retriever.retrieve(query)
-    return docs[0].node.get_content()
+    if not docs:
+        logger.error(
+            "No relevant context found", query=query, error="NoRelevantContextError"
+        )
+        raise NoRelevantContextError(
+            f"No relevant context were found for the query: {query}"
+        )
+    return docs
