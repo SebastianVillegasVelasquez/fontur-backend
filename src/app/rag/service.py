@@ -1,8 +1,12 @@
 from llama_index.core import VectorStoreIndex
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.vector_stores.postgres import PGVectorStore
-from app.core.config import ProjectConfig
 
-def connect_to_index() -> VectorStoreIndex:
+from app.core.config import ProjectConfig
+from app.rag.schemas import PromptRequest, PromptResponse
+
+
+async def connect_to_index(embedding_model: HuggingFaceEmbedding) -> VectorStoreIndex:
     """
     Connect to the vector store and return a VectorStoreIndex instance.
 
@@ -12,14 +16,14 @@ def connect_to_index() -> VectorStoreIndex:
     :return: VectorStoreIndex
     """
 
-    vector_store = build_vector_store()
+    vector_store = await build_vector_store()
 
     return VectorStoreIndex.from_vector_store(
-        vector_store=vector_store,
-        embed_model=ProjectConfig.EMBEDDING_MODEL
+        vector_store=vector_store, embed_model=embedding_model
     )
 
-def build_vector_store()->PGVectorStore:
+
+async def build_vector_store() -> PGVectorStore:
     """
     Builds a PGVectorStore instance.
 
@@ -27,16 +31,32 @@ def build_vector_store()->PGVectorStore:
     check the config.py file and .env file for the environment variables
     if they are not set or need to be changed.
 
-
     :return: PGVectorStore.
     """
     return PGVectorStore.from_params(
-        database=ProjectConfig.PG_DATABASE,
-        schema_name=ProjectConfig.PG_SCHEMA,
-        host=ProjectConfig.PG_HOST,
-        port=ProjectConfig.PG_PORT,
-        user=ProjectConfig.PG_USER,
-        password=ProjectConfig.PG_PASSWORD,
-        debug = True if ProjectConfig.DEBUG_MODE else False,
-        embed_dim=384
+        database=ProjectConfig.PGVECTOR_DATABASE,
+        schema_name=ProjectConfig.PGVECTOR_SCHEMA,
+        host=ProjectConfig.PGVECTOR_HOST,
+        port=ProjectConfig.PGVECTOR_PORT,
+        user=ProjectConfig.PGVECTOR_USER,
+        password=ProjectConfig.PGVECTOR_PASSWORD,
+        debug=bool(ProjectConfig.DEBUG_MODE),
+        embed_dim=384,
     )
+
+
+async def retrieve_documents(
+    request: PromptRequest, vector_index: VectorStoreIndex
+) -> PromptResponse:
+    """
+
+
+    :param request:
+    :param vector_index:
+    :return: PromptResponse
+    """
+
+    from app.rag.retrieval import retrieve
+
+    response = await retrieve(vector_index=vector_index, query=request.query)
+    return PromptResponse(response=response)
