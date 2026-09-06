@@ -1,5 +1,8 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from functools import cached_property
+
 from app.core.utils import ENV_PATH
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class _ProjectConfig(BaseSettings):
@@ -15,7 +18,7 @@ class _ProjectConfig(BaseSettings):
     # Embeddings
     EMBEDDING_MODEL: str | None = None
 
-    #PG vector
+    # PG vector
     PGVECTOR_DATABASE: str
     PGVECTOR_USER: str
     PGVECTOR_PASSWORD: str
@@ -28,49 +31,57 @@ class _ProjectConfig(BaseSettings):
     """
     This function must be removed when LLM local inference is supported.
     """
+
     @property
     def llm_model(self) -> object:
         from llama_index.llms.groq import Groq
+
         if self.LLM_MODEL is None:
             raise ValueError("LLM_MODEL is not set in the environment variables.")
-        return Groq(model=self.LLM_MODEL,
-                    api_key=self.LLM_KEY,
-                    context_window=self.LLM_CONTEXT_WINDOW,
-                    request_timeout=self.LLM_REQUEST_TIMEOUT)
+        return Groq(
+            model=self.LLM_MODEL,
+            api_key=self.LLM_KEY,
+            context_window=self.LLM_CONTEXT_WINDOW,
+            request_timeout=self.LLM_REQUEST_TIMEOUT,
+        )
 
-    @property
-    def embedding_model(self) -> object:
-        from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+    @cached_property
+    def embedding_model(self) -> HuggingFaceEmbedding:
         if self.EMBEDDING_MODEL is None:
             raise ValueError("EMBEDDING_MODEL is not set in the environment variables.")
         return HuggingFaceEmbedding(model_name=self.EMBEDDING_MODEL)
 
     @staticmethod
-    def basic_text_splitter(chunk_size:int, chunk_overlap:int) -> object:
+    def basic_text_splitter(chunk_size: int, chunk_overlap: int) -> object:
         from llama_index.core.node_parser import SentenceSplitter
+
         return SentenceSplitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
 
-    model_config = SettingsConfigDict(env_file=ENV_PATH,
-                                      env_file_encoding="utf-8",
-                                      extra="allow")
+    model_config = SettingsConfigDict(
+        env_file=ENV_PATH, env_file_encoding="utf-8", extra="allow"
+    )
 
     def __repr__(self) -> str:
-        return (f"<ProjectConfig: {self.DEBUG_MODE}\n"
-                f"LLM_MODEL={self.LLM_MODEL}>\n"
-                f"LLM_KEY={self.LLM_KEY}>\n"
-                f"EMBEDDING_MODEL={self.EMBEDDING_MODEL}>\n"
-                f"LLM_CONTEXT_WINDOW={self.LLM_CONTEXT_WINDOW}>\n"
-                f"LLM_REQUEST_TIMEOUT={self.LLM_REQUEST_TIMEOUT}>\n"
-                f"PG_DATABASE={self.PGVECTOR_DATABASE}>\n"
-                f"PG_TABLE_NAME={self.PGVECTOR_TABLE_NAME}>\n"
-                f"PG_SCHEMA={self.PGVECTOR_SCHEMA}>\n"
-                f"PG_USER={self.PGVECTOR_USER}>\n"
-                f"PG_HOST={self.PGVECTOR_HOST}>\n"
-                f"PG_PORT={self.PGVECTOR_PORT}>\n"
-                f"TABLE_NAME={self.PGVECTOR_TABLE_NAME}>\n>"
-                f"DEBUG_MODE={self.DEBUG_MODE}>\n"
-                )
+        return (
+            f"<ProjectConfig: {self.DEBUG_MODE}\n"
+            f"LLM_MODEL={self.LLM_MODEL}>\n"
+            f"LLM_KEY={self.LLM_KEY}>\n"
+            f"EMBEDDING_MODEL={self.EMBEDDING_MODEL}>\n"
+            f"LLM_CONTEXT_WINDOW={self.LLM_CONTEXT_WINDOW}>\n"
+            f"LLM_REQUEST_TIMEOUT={self.LLM_REQUEST_TIMEOUT}>\n"
+            f"PG_DATABASE={self.PGVECTOR_DATABASE}>\n"
+            f"PG_TABLE_NAME={self.PGVECTOR_TABLE_NAME}>\n"
+            f"PG_SCHEMA={self.PGVECTOR_SCHEMA}>\n"
+            f"PG_USER={self.PGVECTOR_USER}>\n"
+            f"PG_HOST={self.PGVECTOR_HOST}>\n"
+            f"PG_PORT={self.PGVECTOR_PORT}>\n"
+            f"TABLE_NAME={self.PGVECTOR_TABLE_NAME}>\n>"
+            f"DEBUG_MODE={self.DEBUG_MODE}>\n"
+        )
 
+
+class BaseModelConfig(BaseSettings):
+    model_config = SettingsConfigDict(extra="forbid", case_sensitive=False)
 
 
 ProjectConfig = _ProjectConfig()  # type: ignore
