@@ -1,8 +1,10 @@
 from functools import cached_property
 
-from app.core.utils import ENV_PATH
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+from llama_index.llms.groq import Groq
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.core.utils import ENV_PATH
 
 
 class _ProjectConfig(BaseSettings):
@@ -33,9 +35,7 @@ class _ProjectConfig(BaseSettings):
     """
 
     @property
-    def llm_model(self) -> object:
-        from llama_index.llms.groq import Groq
-
+    def llm_model(self) -> Groq:
         if self.LLM_MODEL is None:
             raise ValueError("LLM_MODEL is not set in the environment variables.")
         return Groq(
