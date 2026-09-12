@@ -7,14 +7,14 @@ WORKDIR /app
 COPY --from=ghcr.io/astral-sh/uv:0.12.6 /uv /uvx /bin/
 
 # Copies the dependencies files to the working directory
-COPY pyproject.toml uv.lock ./
+COPY ./pyproject.toml ./uv.lock ./
 
 # Installs the main dependencies using UV
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project --no-dev --no-editable
 
 # Copies the source code to the working directory
-COPY src/ /app/src/
+COPY ./src/ /app/src/
 COPY ./entrypoint.sh /app/entrypoint.sh
 
 # Installs the project as package using UV
@@ -33,15 +33,20 @@ FROM python:3.12-slim-bookworm AS base
 
 WORKDIR /app
 
+RUN useradd --no-create-home --shell /bin/false --uid 1001 appuser
+
+# Stage 1: Copy the entrypoint and chmod to be executable
+# Then, add the user to make sure the container runs as a non-root user
+COPY --from=builder /app/entrypoint.sh /app/entrypoint.sh
+
+RUN chmod +x /app/entrypoint.sh \
+  && chown -R appuser:appuser /app
+
+COPY --from=builder /app/.venv /app/.venv
+COPY --from=builder /app/src /app/src
+
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PATH="/app/.venv/bin:$PATH"
-
-COPY --from=builder /app /app
-
-RUN chmod +x /app/entrypoint.sh
-
-RUN useradd -m appuser && chown -R appuser:appuser /app
-USER appuser
 
 ENTRYPOINT ["/app/entrypoint.sh"]
