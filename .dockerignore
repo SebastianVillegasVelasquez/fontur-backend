@@ -18,15 +18,14 @@ __pycache__
 venv/
 ENV/
 env/
+.env
+.env.*
 
 # Testing
 tests/
 .pytest_cache
 .coverage
 htmlcov/
-
-# UV
-uv.lock
 
 # Docker
 Dockerfile
@@ -36,6 +35,13 @@ compose.yaml
 # Documentation
 README.md
 
+# Database init
+./init_db
+
 # Other
 .DS_Store
 *.log
+Makefile
+*.http
+.secrets.baseline
+.pre-commit-config.yaml
