@@ -34,7 +34,7 @@ async def retrieve(vector_index: VectorStoreIndex, query: str) -> list[NodeWithS
     :return:
     """
     retriever = await build_retriever(vector_index=vector_index, top_k=5)
-    docs = retriever.retrieve(query)
+    docs = await retriever.aretrieve(query)
     if not docs:
         logger.error(
             "No relevant context found", query=query, error="NoRelevantContextError"

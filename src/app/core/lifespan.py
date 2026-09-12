@@ -21,7 +21,7 @@ async def lifespan(app: FastAPI):
     try:
         logger.info("Loading the embedding model...")
         start = time.perf_counter()
-        app.state.hg_model = ProjectConfig.embedding_model
+        app.state.embedding_model = ProjectConfig.embedding_model
         duration = time.perf_counter() - start
         logger.info(
             "embedding_model_loaded",
@@ -32,7 +32,7 @@ async def lifespan(app: FastAPI):
     except ValueError as e:
         logger.error("embedding_model_load_failed", error=str(e))
 
-    app.state.vector_index = await connect_to_index(app.state.hg_model)
+    app.state.vector_index = await connect_to_index(app.state.embedding_model)
 
     logger.info("System turned on successfully!")
 
@@ -40,6 +40,6 @@ async def lifespan(app: FastAPI):
     logger.info("Turning off the system...")
 
     logger.info("Deleting the HuggingFace model...")
-    del app.state.hg_model
+    del app.state.embedding_model
     logger.info("Model deleted successfully!")
     logger.info("System turned off successfully!")

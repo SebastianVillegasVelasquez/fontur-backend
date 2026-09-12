@@ -32,5 +32,10 @@ async def rag_exception_handler(exc: RagException):
     )
 
 
+@app.get("/health")
+async def health_check():
+    return {"status": "ok"}
+
+
 # Exceptions
 app.include_router(rag_router, prefix="/api/v1")

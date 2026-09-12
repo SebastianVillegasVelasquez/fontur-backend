@@ -17,9 +17,9 @@ dependencies = [
     "sqlalchemy>=2.0.52",
     "structlog>=26.1.0",
     "uvicorn[standard]>=0.52.4",
-    "fastapi>=0.141.1",
-    "llama-index-core>=0.14.24",
-    "uvicorn>=0.52.4",
+    "torch>=2.0",
+    # This needs to be changed to dev dependencies when LLM infraestructure is ready
+    "llama-index-llms-groq>=0.5.0",
 ]
 
 [build-system]
@@ -29,12 +29,20 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/app"]
 
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu" },
+]
+
 [dependency-groups]
 dev = [
     "detect-secrets>=1.5.0",
-    "llama-index-llms-groq>=0.5.0",
     "pre-commit>=4.6.2",
     "ruff>=0.16.6",
     "ty>=0.0.78",
 ]
-packages = ["src/app"]
