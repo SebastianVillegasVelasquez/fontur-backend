@@ -20,7 +20,7 @@ async def connect_to_index(embedding_model: HuggingFaceEmbedding) -> VectorStore
     :return: VectorStoreIndex
     """
 
-    vector_store = await build_vector_store()
+    vector_store: PGVectorStore = await build_vector_store()
 
     return VectorStoreIndex.from_vector_store(
         vector_store=vector_store, embed_model=embedding_model
@@ -32,8 +32,8 @@ async def build_vector_store() -> PGVectorStore:
     Builds a PGVectorStore instance.
 
     This method will create a PGVectorStore instance using the environment variables,
-    check the config.py file and .env file for the environment variables
-    if they are not set or need to be changed.
+    check the config.py file and .env file for the environment variables,
+    if they are not set, or they need to be changed.
 
     :return: PGVectorStore.
     """
