@@ -45,3 +45,4 @@ Makefile
 *.http
 .secrets.baseline
 .pre-commit-config.yaml
+./src/app/rag/data

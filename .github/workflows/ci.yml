@@ -1,0 +1,39 @@
+name: CI.yaml
+
+on:
+  pull_request:
+    branches: [ main ]
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run pre-commit hooks
+        uses: pre-commit/action@v3.0.1
+
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Sets up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: 3.12
+          enable-cache: true
+
+      - name: Installs dependencies
+        run: uv sync --frozen
+
+      - name: Runs Ruff check
+        run: uv run ruff check
+
+      - name: Runs Ruff format
+        run: uv run ruff format --check
