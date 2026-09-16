@@ -25,8 +25,16 @@ set -e
 #
 #echo "Starting the application..."
 
-exec uvicorn main:app \
-  --app-dir src/app/ \
-  --host 0.0.0.0 \
-  --port 8000 \
-  --workers "${WORKERS:-1}"
+if [[ "$RELOAD" == "true" ]]; then
+  exec uv run uvicorn main:app \
+    --app-dir src/app/ \
+    --host 0.0.0.0 \
+    --port 8000 \
+    --reload
+else
+  exec uv rund uvicorn main:app \
+    --app-dir src/app/ \
+    --host 0.0.0.0 \
+    --port 8000 \
+    --workers "${WORKERS:-1}"
+fi
