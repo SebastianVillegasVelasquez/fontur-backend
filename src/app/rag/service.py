@@ -1,11 +1,12 @@
 import structlog
 from llama_index.core import VectorStoreIndex
-from llama_index.core.response_synthesizers import ResponseMode
+from llama_index.core.response_synthesizers import BaseSynthesizer, ResponseMode
+from llama_index.core.schema import NodeWithScore
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.vector_stores.postgres import PGVectorStore
 
 from app.core.config import ProjectConfig
-from app.rag.schemas import PromptRequest
+from app.rag.schemas import PromptRequest, PromptResponse
 
 logger = structlog.get_logger()
 
@@ -49,12 +50,18 @@ async def build_vector_store() -> PGVectorStore:
     )
 
 
-async def retrieve_documents(request: PromptRequest, vector_index: VectorStoreIndex):
+async def retrieve_documents(
+    request: PromptRequest, vector_index: VectorStoreIndex
+) -> PromptResponse:
     """
+    Orchestrate the retrieval and synthesis of the response.
 
+    Retrieves the relevant documents from the vector store,
+    calls the LLM to synthesize the response using a prompt template,
+    and returns the result.
 
-    :param request:
-    :param vector_index:
+    :param request: PromptRequest
+    :param vector_index: VectorStoreIndex
     :return: PromptResponse
     """
 
@@ -63,11 +70,13 @@ async def retrieve_documents(request: PromptRequest, vector_index: VectorStoreIn
     from app.rag.prompts import get_prompt_template
     from app.rag.retrieval import retrieve
 
-    nodes = await retrieve(vector_index=vector_index, query=request.query)
-    synthesizer = get_response_synthesizer(
+    nodes: list[NodeWithScore] = await retrieve(
+        vector_index=vector_index, query=request.query
+    )
+    synthesizer: BaseSynthesizer = get_response_synthesizer(
         llm=ProjectConfig.llm_model,
         response_mode=ResponseMode.COMPACT,
         text_qa_template=get_prompt_template(),
     )
     response = synthesizer.synthesize(query=request.query, nodes=nodes)
-    return response.response  # ty: ignore[unresolved-attribute, unresolved-attribute]
+    return PromptResponse(response=str(response.response))  # ty: ignore[unresolved-attribute, unresolved-attribute]
