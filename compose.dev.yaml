@@ -1,0 +1,63 @@
+services:
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      backend:
+        condition: service_started
+    networks:
+      - fontur-network
+
+  backend:
+    build:
+      context: .
+      target: builder
+    command: [ "/app/entrypoint.sh" ]
+    volumes:
+      - ./src:/app/src
+      - ./src/app/models:/app/src/app/models # Bind mount to load model from local
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./src/app/.env
+    environment:
+      RELOAD: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - fontur-network
+
+  db:
+    image: pgvector/pgvector:0.8.6-pg17-bookworm
+    container_name: fontur_dev_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PG_DATABASE}
+      POSTGRES_USER: ${PG_USER}
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+    ports:
+      - "5434:5432"
+    volumes:
+      - fontur_pgdata:/var/lib/postgresql/data
+      - ./init_db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U fontur -d fontur_dev" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - fontur-network
+
+
+networks:
+  fontur-network:
+    driver: bridge
+
+
+volumes:
+  fontur_pgdata:
