@@ -1,19 +1,23 @@
 from functools import cached_property
+from typing import Any
 
+import structlog
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.llms.groq import Groq
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.core.utils import ENV_PATH
+from app.core.utils import ENV_PATH, MODELS_PATH
+from app.rag.retrieval import logger
 
 
 class _ProjectConfig(BaseSettings):
+    logger: Any = structlog.get_logger()
     # APP
     DEBUG_MODE: bool = False
 
     # LLM
     LLM_KEY: str | None = None
-    LLM_MODEL: str
+    LLM_MODEL: str | None = None
     LLM_CONTEXT_WINDOW: int = 4096
     LLM_REQUEST_TIMEOUT: float | None = 360.0
 
@@ -49,6 +53,16 @@ class _ProjectConfig(BaseSettings):
     def embedding_model(self) -> HuggingFaceEmbedding:
         if self.EMBEDDING_MODEL is None:
             raise ValueError("EMBEDDING_MODEL is not set in the environment variables.")
+        logger.info(
+            "Trying to load the model from local path", model_path=str(MODELS_PATH)
+        )
+        try:
+            model = HuggingFaceEmbedding(model_name=str(MODELS_PATH))
+            logger.info("Model loaded successfully from local!", model=model)
+            return model
+        except ValueError:
+            logger.error("embedding_model_not_found", model_path=MODELS_PATH)
+        logger.info("Trying to load the model from HuggingFace...")
         return HuggingFaceEmbedding(model_name=self.EMBEDDING_MODEL)
 
     @staticmethod
