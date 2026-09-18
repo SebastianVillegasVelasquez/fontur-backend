@@ -79,6 +79,4 @@ async def retrieve_documents(
         text_qa_template=get_prompt_template(),
     )
     response = synthesizer.synthesize(query=request.query, nodes=nodes)
-    return PromptResponse(
-        response=str(response.response)
-    )  # ty: ignore[unresolved-attribute, unresolved-attribute]
+    return PromptResponse(response=str(response.response))  # ty: ignore[unresolved-attribute, unresolved-attribute]
