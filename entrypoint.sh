@@ -32,7 +32,7 @@ if [[ "$RELOAD" == "true" ]]; then
     --port 8000 \
     --reload
 else
-  exec uv rund uvicorn main:app \
+  exec run uvicorn main:app \
     --app-dir src/app/ \
     --host 0.0.0.0 \
     --port 8000 \
