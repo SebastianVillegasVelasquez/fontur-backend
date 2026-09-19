@@ -1,17 +1,17 @@
 from functools import cached_property
 from typing import Any
 
-import structlog
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.llms.groq import Groq
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from structlog import get_logger
 
 from app.core.utils import ENV_PATH, MODELS_PATH
-from app.rag.retrieval import logger
+
+logger: Any = get_logger()
 
 
 class _ProjectConfig(BaseSettings):
-    logger: Any = structlog.get_logger()
     # APP
     DEBUG_MODE: bool = False
 
