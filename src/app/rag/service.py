@@ -7,6 +7,7 @@ from llama_index.core.response_synthesizers import BaseSynthesizer, ResponseMode
 from llama_index.core.schema import NodeWithScore
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.vector_stores.postgres import PGVectorStore
+from starlette.concurrency import iterate_in_threadpool
 
 from app.core.config import ProjectConfig
 from app.rag.schemas import PromptRequest
@@ -27,7 +28,7 @@ async def connect_to_index(embedding_model: HuggingFaceEmbedding) -> VectorStore
     vector_store: PGVectorStore = await build_vector_store()
 
     return VectorStoreIndex.from_vector_store(
-        vector_store=vector_store, embed_model=embedding_model
+        vector_store=vector_store, embed_model=embedding_model, use_async=True
     )
 
 
@@ -106,7 +107,7 @@ async def get_synthesizer_response(
     Synthesizes the response from the retrieved nodes.
 
     This method will call the synthesizer with the user query and the
-    retrieved nodes, and return the raw response produced by the LLM.
+    retrieved nodes and return the raw response produced by the LLM.
 
     :param synthesizer: BaseSynthesizer
     :param request: PromptRequest
@@ -151,21 +152,14 @@ async def response_user_query(
     :param index: VectorStoreIndex
     :return: AsyncGenerator[str, None]
     """
-    llm_response = await orchestrate_response(request=request, index=index)
 
+    llm_response = await orchestrate_response(request=request, index=index)
+    logger.info("Response type", response_type=type(llm_response))
+    logger.info("Response hasattr", hasattr=hasattr(llm_response, "async_response_gen"))
     try:
-        if (
-            hasattr(llm_response, "async_response_gen")
-            and llm_response.async_response_gen is not None
-        ):
-            async for chunk in llm_response.async_response_gen():
-                yield chunk
-        elif (
-            hasattr(llm_response, "response_gen")
-            and llm_response.response_gen is not None
-        ):
-            for chunk in llm_response.response_gen:
-                yield chunk
+        async for chunk in iterate_in_threadpool(llm_response.response_gen):
+            yield chunk
+
     except Exception as e:
         logger.error(f"Error streaming response: {e}")
         raise e
