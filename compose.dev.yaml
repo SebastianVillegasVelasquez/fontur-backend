@@ -56,7 +56,7 @@ services:
 
 networks:
   fontur-network:
-    driver: bridge
+    external: true
 
 
 volumes:
