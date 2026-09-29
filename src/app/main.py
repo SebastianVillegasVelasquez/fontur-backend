@@ -1,7 +1,9 @@
 import structlog
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.core.config import ProjectConfig
 from app.core.exceptions import (
     GenerationError,
     NoRelevantContextError,
@@ -12,6 +14,14 @@ from app.core.lifespan import lifespan
 from app.rag.router import router as rag_router
 
 app = FastAPI(lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,  # type: ignore
+    allow_origins=ProjectConfig.allowed_origin,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.exception_handler(NoRelevantContextError)
@@ -32,7 +42,7 @@ async def rag_exception_handler(exc: RagException):
     )
 
 
-@app.get("/health")
+@app.get("/api/v1/health")
 async def health_check():
     return {"status": "ok"}
 
