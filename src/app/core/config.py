@@ -14,6 +14,8 @@ logger: Any = get_logger()
 class _ProjectConfig(BaseSettings):
     # APP
     DEBUG_MODE: bool = False
+    ALLOWED_ORIGINS: str = "http://localhost:8080"
+    ENVIRONMENT: str = "dev"
 
     # LLM
     LLM_KEY: str | None = None
@@ -38,7 +40,7 @@ class _ProjectConfig(BaseSettings):
     This function must be removed when LLM local inference is supported.
     """
 
-    @property
+    @cached_property
     def llm_model(self) -> Groq:
         if self.LLM_MODEL is None:
             raise ValueError("LLM_MODEL is not set in the environment variables.")
@@ -70,6 +72,12 @@ class _ProjectConfig(BaseSettings):
         from llama_index.core.node_parser import SentenceSplitter
 
         return SentenceSplitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
+
+    @cached_property
+    def allowed_origin(self) -> str | list[str]:
+        if self.ENVIRONMENT == "dev":
+            return [self.ALLOWED_ORIGINS, "http://localhost:5173"]
+        return self.ALLOWED_ORIGINS
 
     model_config = SettingsConfigDict(
         env_file=ENV_PATH, env_file_encoding="utf-8", extra="allow"
