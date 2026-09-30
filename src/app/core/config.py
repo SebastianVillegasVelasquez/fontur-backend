@@ -18,13 +18,13 @@ class _ProjectConfig(BaseSettings):
     ENVIRONMENT: str = "dev"
 
     # LLM
-    LLM_KEY: str | None = None
-    LLM_MODEL: str | None = None
+    LLM_KEY: str
+    LLM_MODEL: str
     LLM_CONTEXT_WINDOW: int = 4096
     LLM_REQUEST_TIMEOUT: float | None = 360.0
 
     # Embeddings
-    EMBEDDING_MODEL: str | None = None
+    EMBEDDING_MODEL: str
 
     # PG vector
     PGVECTOR_DATABASE: str
@@ -35,15 +35,8 @@ class _ProjectConfig(BaseSettings):
     PGVECTOR_TABLE_NAME: str
     PGVECTOR_SCHEMA: str
 
-    # Properties
-    """
-    This function must be removed when LLM local inference is supported.
-    """
-
     @cached_property
     def llm_model(self) -> Groq:
-        if self.LLM_MODEL is None:
-            raise ValueError("LLM_MODEL is not set in the environment variables.")
         return Groq(
             model=self.LLM_MODEL,
             api_key=self.LLM_KEY,
@@ -53,8 +46,6 @@ class _ProjectConfig(BaseSettings):
 
     @cached_property
     def embedding_model(self) -> HuggingFaceEmbedding:
-        if self.EMBEDDING_MODEL is None:
-            raise ValueError("EMBEDDING_MODEL is not set in the environment variables.")
         logger.info(
             "Trying to load the model from local path", model_path=str(MODELS_PATH)
         )
