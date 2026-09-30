@@ -15,6 +15,7 @@ services:
   backend:
     build:
       context: .
+      dockerfile: Dockerfile.dev
       target: builder
     command: [ "/app/entrypoint.sh" ]
     volumes:
