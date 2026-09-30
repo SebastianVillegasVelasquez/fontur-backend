@@ -29,6 +29,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # This image is used as the base for the final image
 # It should copy the .venv and source code from the builder image
 # And set the working directory to /app
+
 FROM python:3.12-slim-bookworm AS base
 
 WORKDIR /app
@@ -43,7 +44,7 @@ RUN chmod +x /app/entrypoint.sh \
   && chown -R appuser:appuser /app
 
 COPY --from=builder /app/.venv /app/.venv
-COPY --from=builder /app/src /app/src
+COPY --from=builder /app/src/ /app/src/
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
