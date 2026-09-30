@@ -11,6 +11,7 @@ from app.core.exceptions import (
     RetrievalError,
 )
 from app.core.lifespan import lifespan
+from app.eval.router import router as eval_router
 from app.rag.router import router as rag_router
 
 app = FastAPI(lifespan=lifespan)
@@ -49,3 +50,4 @@ async def health_check():
 
 # Exceptions
 app.include_router(rag_router, prefix="/api/v1")
+app.include_router(eval_router, prefix="/api/v1")
