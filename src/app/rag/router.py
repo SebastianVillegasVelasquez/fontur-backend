@@ -6,7 +6,7 @@ from llama_index.core import VectorStoreIndex
 
 from app.core.dependencies import get_vector_index
 from app.rag.schemas import PromptRequest
-from app.rag.service import response_user_query
+from app.rag.services import response_user_query
 
 router = APIRouter(prefix="/rag", tags=["rag"])
 

@@ -3,6 +3,7 @@ from typing import Any
 
 import structlog
 from llama_index.core import VectorStoreIndex
+from llama_index.core.base.response.schema import RESPONSE_TYPE
 from llama_index.core.response_synthesizers import BaseSynthesizer, ResponseMode
 from llama_index.core.schema import NodeWithScore
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
@@ -15,7 +16,9 @@ from app.rag.schemas import PromptRequest
 logger = structlog.get_logger()
 
 
-async def connect_to_index(embedding_model: HuggingFaceEmbedding) -> VectorStoreIndex:
+async def connect_to_index(
+    embedding_model: HuggingFaceEmbedding, use_async: bool = True
+) -> VectorStoreIndex:
     """
     Connect to the vector store and return a VectorStoreIndex instance.
 
@@ -28,7 +31,7 @@ async def connect_to_index(embedding_model: HuggingFaceEmbedding) -> VectorStore
     vector_store: PGVectorStore = await build_vector_store()
 
     return VectorStoreIndex.from_vector_store(
-        vector_store=vector_store, embed_model=embedding_model, use_async=True
+        vector_store=vector_store, embed_model=embedding_model, use_async=use_async
     )
 
 
@@ -102,7 +105,7 @@ async def build_synthesizer() -> BaseSynthesizer:
 
 async def get_synthesizer_response(
     synthesizer: BaseSynthesizer, request: PromptRequest, nodes: list[NodeWithScore]
-):
+) -> RESPONSE_TYPE:
     """
     Synthesizes the response from the retrieved nodes.
 
@@ -119,7 +122,9 @@ async def get_synthesizer_response(
     return response
 
 
-async def orchestrate_response(request: PromptRequest, index: VectorStoreIndex) -> Any:
+async def orchestrate_response(
+    request: PromptRequest, index: VectorStoreIndex, return_nodes: bool = False
+) -> tuple[Any, list[NodeWithScore]] | Any:
     """
     Orchestrate the retrieval and synthesis of the response.
 
@@ -127,6 +132,7 @@ async def orchestrate_response(request: PromptRequest, index: VectorStoreIndex) 
     build the synthesizer, and use it to synthesize the response for the
     user query.
 
+    :param return_nodes: Bool
     :param request: PromptRequest
     :param index: VectorStoreIndex
     :return: The synthesized response.
@@ -134,12 +140,13 @@ async def orchestrate_response(request: PromptRequest, index: VectorStoreIndex) 
 
     nodes: list[NodeWithScore] = await retrieve_documents(request=request, index=index)
     synthesizer: BaseSynthesizer = await build_synthesizer()
-    response = await get_synthesizer_response(synthesizer, request, nodes)
-    return response
+    response: Any = await get_synthesizer_response(synthesizer, request, nodes)
+
+    return response, nodes if return_nodes else response
 
 
 async def response_user_query(
-    request: PromptRequest, index: VectorStoreIndex
+    request: PromptRequest, index: VectorStoreIndex, return_nodes: bool = False
 ) -> AsyncGenerator[str, None]:
     """
     Streams the synthesized response for the user query.
@@ -148,14 +155,15 @@ async def response_user_query(
     PromptResponse, the router will use this generator to stream the
     response back to the client.
 
+    :param return_nodes: Bool
     :param request: PromptRequest
     :param index: VectorStoreIndex
     :return: AsyncGenerator[str, None]
     """
 
-    llm_response = await orchestrate_response(request=request, index=index)
-    logger.info("Response type", response_type=type(llm_response))
-    logger.info("Response hasattr", hasattr=hasattr(llm_response, "async_response_gen"))
+    llm_response: Any = await orchestrate_response(
+        request=request, index=index, return_nodes=return_nodes
+    )
     try:
         async for chunk in iterate_in_threadpool(llm_response.response_gen):
             yield chunk
