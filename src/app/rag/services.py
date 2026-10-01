@@ -79,7 +79,7 @@ async def retrieve_documents(
     return nodes
 
 
-async def build_synthesizer() -> BaseSynthesizer:
+async def build_synthesizer(use_streaming: bool = True) -> BaseSynthesizer:
     """
     Builds a BaseSynthesizer instance.
 
@@ -87,6 +87,7 @@ async def build_synthesizer() -> BaseSynthesizer:
     the compact response mode, and the QA prompt template, this instance will
     be used to synthesize the final response from the retrieved nodes.
 
+    :param use_streaming: Bool
     :return: BaseSynthesizer
     """
 
@@ -98,13 +99,16 @@ async def build_synthesizer() -> BaseSynthesizer:
         llm=ProjectConfig.llm_model,
         response_mode=ResponseMode.COMPACT,
         text_qa_template=get_prompt_template(),
-        streaming=True,
+        streaming=use_streaming,
     )
     return synthesizer
 
 
 async def get_synthesizer_response(
-    synthesizer: BaseSynthesizer, request: PromptRequest, nodes: list[NodeWithScore]
+    synthesizer: BaseSynthesizer,
+    request: PromptRequest,
+    nodes: list[NodeWithScore],
+    use_streaming: bool = True,
 ) -> RESPONSE_TYPE:
     """
     Synthesizes the response from the retrieved nodes.
@@ -112,18 +116,24 @@ async def get_synthesizer_response(
     This method will call the synthesizer with the user query and the
     retrieved nodes and return the raw response produced by the LLM.
 
+    :param use_streaming: Bool
     :param synthesizer: BaseSynthesizer
     :param request: PromptRequest
     :param nodes: list[NodeWithScore]
     :return: The synthesized response.
     """
 
-    response = synthesizer.synthesize(query=request.query, nodes=nodes)
+    response = synthesizer.synthesize(
+        query=request.query, nodes=nodes, use_streaming=use_streaming
+    )
     return response
 
 
 async def orchestrate_response(
-    request: PromptRequest, index: VectorStoreIndex, return_nodes: bool = False
+    request: PromptRequest,
+    index: VectorStoreIndex,
+    return_nodes: bool = False,
+    use_streaming: bool = True,
 ) -> tuple[Any, list[NodeWithScore]] | Any:
     """
     Orchestrate the retrieval and synthesis of the response.
@@ -132,6 +142,7 @@ async def orchestrate_response(
     build the synthesizer, and use it to synthesize the response for the
     user query.
 
+    :param use_streaming: Bool
     :param return_nodes: Bool
     :param request: PromptRequest
     :param index: VectorStoreIndex
@@ -139,8 +150,10 @@ async def orchestrate_response(
     """
 
     nodes: list[NodeWithScore] = await retrieve_documents(request=request, index=index)
-    synthesizer: BaseSynthesizer = await build_synthesizer()
-    response: Any = await get_synthesizer_response(synthesizer, request, nodes)
+    synthesizer: BaseSynthesizer = await build_synthesizer(use_streaming=use_streaming)
+    response: Any = await get_synthesizer_response(
+        synthesizer, request, nodes, use_streaming=use_streaming
+    )
 
     return response, nodes if return_nodes else response
 
