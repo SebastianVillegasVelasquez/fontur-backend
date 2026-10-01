@@ -1,3 +1,5 @@
+import asyncio
+
 from llama_index.core import VectorStoreIndex
 from llama_index.core.schema import NodeWithScore
 from ragas import experiment
@@ -12,37 +14,73 @@ from app.eval.schemas import EvalResult
 from app.rag.schemas import PromptRequest
 from app.rag.services import orchestrate_response
 
+_llm_semaphore = asyncio.Semaphore(1)
 
-@experiment(EvalResult)
+
+async def _scored_call(scorer, **kwargs):
+    """
+    Runs a single RAGAS metric scoring call under the shared semaphore.
+
+    This wraps 'scorer.ascore' so that, regardless of how many rows
+    'evaluate.arun' runs concurrently, only one LLM call reaches Groq at a
+    time, this keeps token usage under the free tier's TPM rate limit.
+
+    :param scorer: A RAGAS metric instance (Faithfulness, ContextPrecision, ContextRecall, etc).
+    :param kwargs: Arguments forwarded to 'scorer.ascore'.
+    :return: The metric score result.
+    """
+
+    async with _llm_semaphore:
+        return await scorer.ascore(**kwargs)
+
+
+@experiment(experiment_model=EvalResult)
 async def evaluate(
     row,
     index: "VectorStoreIndex",
-    llm: InstructorBaseRagasLLM,
+    llm: "InstructorBaseRagasLLM",
 ):
+    """
+    Scores a single dataset row against the RAG pipeline.
+
+    This method will run the RAG pipeline for the row's query, serialize the
+    retrieved context, and score the answer with the Faithfulness,
+    ContextPrecision and ContextRecall RAGAS metrics using the given judge
+    LLM, 'ragas' injects 'row' automatically when this is run through
+    'evaluate.arun'.
+
+    :param row: A single dataset entry with 'query' and 'reference'.
+    :param index: VectorStoreIndex
+    :param llm: InstructorBaseRagasLLM
+    :return: EvalResult
+    """
+
     request = PromptRequest(query=row["query"])
     answer, context = await orchestrate_response(
-        request=request, index=index, return_nodes=True
+        request=request, index=index, return_nodes=True, use_streaming=False
     )
 
     context: list[str] = await _serialize_context(context)
+    answer = str(answer.response)
 
     faithfulness = Faithfulness(llm=llm)
     context_recall = ContextRecall(llm=llm)
     context_precision = ContextPrecision(llm=llm)
 
-    faith_result = await faithfulness.ascore(
-        user_input=row["query"], response=answer, retrieved_contexts=context
+    faith_result = await _scored_call(
+        faithfulness,
+        user_input=row["query"],
+        response=answer,
+        retrieved_contexts=context,
     )
-    # relevancy_result = await answer_relevancy.ascore(
-    #     user_input=row["query"], response=answer
-    # )
-
-    precision_result = await context_precision.ascore(
+    precision_result = await _scored_call(
+        context_precision,
         user_input=row["query"],
         retrieved_contexts=context,
         reference=row["reference"],
     )
-    recall_result = await context_recall.ascore(
+    recall_result = await _scored_call(
+        context_recall,
         user_input=row["query"],
         retrieved_contexts=context,
         reference=row["reference"],
@@ -57,4 +95,14 @@ async def evaluate(
 
 
 async def _serialize_context(context: list[NodeWithScore]) -> list[str]:
+    """
+    Serializes retrieved nodes into plain text for RAGAS metrics.
+
+    This converts each 'NodeWithScore' into its string representation, since
+    RAGAS metrics expect 'retrieved_contexts' as a list of strings.
+
+    :param context: list[NodeWithScore]
+    :return: list[str]
+    """
+
     return [str(node.node) for node in context]

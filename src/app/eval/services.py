@@ -1,12 +1,28 @@
 from typing import Any
 
-from datasets import Dataset
+import structlog
+from instructor import AsyncInstructor, Mode
+from instructor.providers.groq.client import from_groq
 from llama_index.core import VectorStoreIndex
+from ragas.dataset import Dataset
+from ragas.llms import InstructorBaseRagasLLM
 
 from app.eval.run_ragas import evaluate
 
+logger = structlog.get_logger()
 
-def load_dataset() -> Dataset:
+
+def load_dataset() -> "Dataset":
+    """
+    Builds the sample dataset used to exercise the RAG pipeline for evaluation.
+
+    This creates a fixed, in-memory 'ragas' Dataset with query/reference pairs
+    about the PCTUR program, this dataset is consumed by 'evaluate.arun' to
+    run the RAGAS experiment end to end.
+
+    :return: Dataset
+    """
+
     data: list[dict[str, str]] = [
         {
             "query": "¿Qué es el PCTUR y cuáles entidades participan en su ejecución?",
@@ -16,26 +32,56 @@ def load_dataset() -> Dataset:
             "query": "¿Cuáles son los dos componentes de entrega del programa PCTUR?",
             "reference": "1. La Academia Virtual de Turismo de Colombia, que aloja 40 cursos virtuales 100% en línea y autogestionables en aprendeturismo.mincit.gov.co.\n2. Talleres prácticos presenciales en las regiones para sensibilizar e incentivar a tomar los cursos virtuales.",
         },
-        {
-            "query": "¿Qué modelo metodológico y tecnologías utilizan los cursos virtuales del PCTUR?",
-            "reference": "Operan bajo el modelo MOOC sin tutor (retroalimentación automática e inmediata sin intervención humana), con progresión controlada, evaluación diagnóstica de entrada y evaluación final con certificado automático. La plataforma es Moodle/LMS con contenidos en H5P y RISE.",
-        },
-        {
-            "query": "¿Cuáles son los cuatro componentes temáticos del programa?",
-            "reference": "1. Planificación, gestión e innovación del turismo.\n2. Guianza turística especializada por tipologías de turismo en las que Colombia tiene ventaja competitiva.\n3. Experiencia del cliente aplicada a los actores clave de la cadena de valor ampliada.\n4. Inglés para el turismo (niveles A1, A2, B1 y B2).",
-        },
-        {
-            "query": "¿Cuáles son los tres pilares transversales que deben reflejar todos los cursos del PCTUR?",
-            "reference": "1. Sostenibilidad turística.\n2. Cultura turística para el desarrollo competitivo (incluida la accesibilidad).\n3. Turismo como herramienta de construcción de paz.",
-        },
     ]
 
-    dataset: Dataset = Dataset.from_list(data)
-    return dataset
+    return Dataset(name="pctur_eval", backend="inmemory", data=data)
 
 
-async def run_evaluation(index: VectorStoreIndex) -> Any:
+async def run_evaluation(index: "VectorStoreIndex") -> Any:
+    """
+    Runs the RAGAS evaluation against the sample dataset.
+
+    This method will load the sample dataset, build the Groq LLM wrapper
+    used as the RAGAS judge, run the experiment against the RAG pipeline and
+    return the scored results.
+
+    :param index: VectorStoreIndex
+    :return: list of EvalResult.
+    """
 
     dataset: Dataset = load_dataset()
+    llm: InstructorBaseRagasLLM = await _build_llm_wrapper_for_ragas()
+    results = await evaluate.arun(index=index, dataset=dataset, llm=llm)
+    logger.info("Evaluation completed", experiment=[r.model_dump() for r in results])
+    return list(results)
 
-    return await evaluate(dataset=dataset, index=index)
+
+async def _build_llm_wrapper_for_ragas() -> "InstructorBaseRagasLLM":
+    """
+    Builds the Groq LLM wrapper used by RAGAS as the judge.
+
+    This method will create an async Groq client, patch it with Instructor
+    using the JSON schema mode instead of forced tool-calling, and wrap it
+    into an InstructorLLM with a low reasoning effort and a higher token
+    budget so the judge can finish both its reasoning and the structured
+    output without being truncated.
+
+    :return: InstructorBaseRagasLLM
+    """
+
+    from groq import AsyncGroq as GroqSDKClient
+    from ragas.llms import InstructorLLM
+    from ragas.llms.base import InstructorModelArgs
+
+    from app.core.config import ProjectConfig
+
+    groq_client: GroqSDKClient = GroqSDKClient(api_key=ProjectConfig.LLM_KEY)
+    patched_client: AsyncInstructor = from_groq(groq_client, mode=Mode.JSON_SCHEMA)
+
+    return InstructorLLM(
+        client=patched_client,
+        model=ProjectConfig.LLM_MODEL,
+        provider="groq",
+        model_args=InstructorModelArgs(max_tokens=4096),
+        reasoning_effort="low",
+    )
