@@ -20,6 +20,9 @@ dependencies = [
     "torch>=2.0",
     # This needs to be changed to dev dependencies when LLM infraestructure is ready
     "llama-index-llms-groq>=0.5.0",
+    "langchain-community==0.4.1",
+    "asyncpg>=0.31.0",
+    "groq>=1.7.0",
 ]
 
 [build-system]
@@ -77,6 +80,7 @@ docstring-code-format = true
 dev = [
     "detect-secrets>=1.5.0",
     "pre-commit>=4.6.2",
+    "ragas>=0.4.3",
     "ruff>=0.16.6",
     "ty>=0.0.78",
 ]

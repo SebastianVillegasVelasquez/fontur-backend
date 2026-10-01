@@ -7,7 +7,7 @@ from fastapi import FastAPI
 
 from app.core.config import ProjectConfig
 from app.core.logging import configure_logging
-from app.rag.service import connect_to_index
+from app.rag.services import connect_to_index
 
 
 @asynccontextmanager

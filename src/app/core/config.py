@@ -14,15 +14,17 @@ logger: Any = get_logger()
 class _ProjectConfig(BaseSettings):
     # APP
     DEBUG_MODE: bool = False
+    ALLOWED_ORIGINS: str = "http://localhost:8080"
+    ENVIRONMENT: str = "dev"
 
     # LLM
-    LLM_KEY: str | None = None
-    LLM_MODEL: str | None = None
+    LLM_KEY: str
+    LLM_MODEL: str
     LLM_CONTEXT_WINDOW: int = 4096
     LLM_REQUEST_TIMEOUT: float | None = 360.0
 
     # Embeddings
-    EMBEDDING_MODEL: str | None = None
+    EMBEDDING_MODEL: str
 
     # PG vector
     PGVECTOR_DATABASE: str
@@ -33,15 +35,8 @@ class _ProjectConfig(BaseSettings):
     PGVECTOR_TABLE_NAME: str
     PGVECTOR_SCHEMA: str
 
-    # Properties
-    """
-    This function must be removed when LLM local inference is supported.
-    """
-
-    @property
+    @cached_property
     def llm_model(self) -> Groq:
-        if self.LLM_MODEL is None:
-            raise ValueError("LLM_MODEL is not set in the environment variables.")
         return Groq(
             model=self.LLM_MODEL,
             api_key=self.LLM_KEY,
@@ -51,8 +46,6 @@ class _ProjectConfig(BaseSettings):
 
     @cached_property
     def embedding_model(self) -> HuggingFaceEmbedding:
-        if self.EMBEDDING_MODEL is None:
-            raise ValueError("EMBEDDING_MODEL is not set in the environment variables.")
         logger.info(
             "Trying to load the model from local path", model_path=str(MODELS_PATH)
         )
@@ -70,6 +63,12 @@ class _ProjectConfig(BaseSettings):
         from llama_index.core.node_parser import SentenceSplitter
 
         return SentenceSplitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
+
+    @cached_property
+    def allowed_origin(self) -> str | list[str]:
+        if self.ENVIRONMENT == "dev":
+            return [self.ALLOWED_ORIGINS, "http://localhost:5173"]
+        return self.ALLOWED_ORIGINS
 
     model_config = SettingsConfigDict(
         env_file=ENV_PATH, env_file_encoding="utf-8", extra="allow"

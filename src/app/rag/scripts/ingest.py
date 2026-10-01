@@ -18,7 +18,7 @@ async def run_ingestion(transformation: TransformComponent) -> None:
     :return: None
     """
 
-    from app.rag.service import build_vector_store
+    from app.rag.services import build_vector_store
 
     documents = read_and_transform_documents()
     vector_store = await build_vector_store()
