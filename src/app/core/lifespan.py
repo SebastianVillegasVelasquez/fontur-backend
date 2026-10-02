@@ -6,6 +6,7 @@ import structlog
 from fastapi import FastAPI
 
 from app.core.config import ProjectConfig
+from app.core.database import build_async_engine
 from app.core.logging import configure_logging
 from app.rag.services import connect_to_index
 
@@ -32,7 +33,16 @@ async def lifespan(app: FastAPI):
     except ValueError as e:
         logger.error("embedding_model_load_failed", error=str(e))
 
-    app.state.vector_index = await connect_to_index(app.state.embedding_model)
+    try:
+        app.state.vector_index = await connect_to_index(app.state.embedding_model)
+    except Exception as e:
+        logger.error("vector_index_load_failed", error=str(e))
+
+    try:
+        app.state.async_engine = build_async_engine()
+
+    except ConnectionError as e:
+        logger.error("Postgresql connection failed", error=str(e))
 
     logger.info("System turned on successfully!")
 
@@ -42,4 +52,6 @@ async def lifespan(app: FastAPI):
     logger.info("Deleting the HuggingFace model...")
     del app.state.embedding_model
     logger.info("Model deleted successfully!")
+    logger.info("Closing the database connection...")
+    await app.state.async_engine.dispose()
     logger.info("System turned off successfully!")
