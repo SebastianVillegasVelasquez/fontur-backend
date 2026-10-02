@@ -70,6 +70,14 @@ class _ProjectConfig(BaseSettings):
             return [self.ALLOWED_ORIGINS, "http://localhost:5173"]
         return self.ALLOWED_ORIGINS
 
+    @cached_property
+    def build_async_database_url(self) -> str:
+        return (
+            f"postgresql+asyncpg://{self.PGVECTOR_USER}:"
+            f"{self.PGVECTOR_PASSWORD}@{self.PGVECTOR_HOST}:"
+            f"{self.PGVECTOR_PORT}/{self.PGVECTOR_DATABASE}"
+        )
+
     model_config = SettingsConfigDict(
         env_file=ENV_PATH, env_file_encoding="utf-8", extra="allow"
     )
