@@ -1,6 +1,6 @@
 import abc
-import datetime
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import UUID, DateTime
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,11 +21,9 @@ class BaseORMModel(DeclarativeBase):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid7
     )
-    created_at: Mapped[datetime.datetime] = mapped_column(
-        default=lambda: datetime.datetime.now(datetime.UTC)
-    )
-    updated_at: Mapped[datetime.datetime] = mapped_column(
-        DateTime, onupdate=lambda: datetime.datetime.now(datetime.UTC), nullable=True
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, onupdate=lambda: datetime.now(UTC), nullable=True
     )
 
 
@@ -83,3 +81,19 @@ class SQLAlchemyRepository[T: BaseORMModel](BaseRepository[T]):
             raise ValueError(f"Entity with id {id} not found")
         await self.session.delete(entity)
         await self.session.commit()
+
+
+async def build_repository[T: BaseORMModel](
+    session: AsyncSession, model: type[T]
+) -> SQLAlchemyRepository[T]:
+    """
+    Builds a repository for the given model.
+
+    This method will create a SQLAlchemyRepository for the specified model
+    using the provided async session.
+
+    :param session: AsyncSession for database operations.
+    :param model: The ORM model class for which to create the repository.
+    :return: An instance of SQLAlchemyRepository for the specified model.
+    """
+    return SQLAlchemyRepository(session=session, model=model)
