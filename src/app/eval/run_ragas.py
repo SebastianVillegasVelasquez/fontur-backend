@@ -10,6 +10,7 @@ from ragas.metrics.collections import (
     Faithfulness,
 )
 
+# from app.eval.schemas import EvalResult
 from app.eval.schemas import EvalResult
 from app.rag.schemas import PromptRequest
 from app.rag.services import orchestrate_response
@@ -86,7 +87,20 @@ async def evaluate(
         reference=row["reference"],
     )
 
+    # return EvalResult(
+    #     faithfulness=faith_result.value,
+    #     answer_relevancy=None,
+    #     context_precision=precision_result.value,
+    #     context_recall=recall_result.value,
+    #     query=row["query"],
+    #     reference=row["reference"],
+    #     answer=row["answer"],
+    # )
+
     return EvalResult(
+        query="mock query",
+        reference="mock reference",
+        answer="mock answer",
         faithfulness=faith_result.value,
         answer_relevancy=None,
         context_precision=precision_result.value,
