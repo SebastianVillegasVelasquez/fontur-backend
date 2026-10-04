@@ -8,6 +8,6 @@ correct regardless of the working directory the process is started from.
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 RAG_DIR = ROOT_DIR / "rag"
-DATA_DIR = RAG_DIR / "data"
+DATA_DIR = ROOT_DIR / "data"
 ENV_PATH = ROOT_DIR / ".env"
 MODELS_PATH = ROOT_DIR / "models" / "multilingual-e5-small"

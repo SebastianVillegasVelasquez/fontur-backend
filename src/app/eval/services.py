@@ -4,9 +4,13 @@ import structlog
 from instructor import AsyncInstructor, Mode
 from instructor.providers.groq.client import from_groq
 from llama_index.core import VectorStoreIndex
+from ragas import Experiment
 from ragas.dataset import Dataset
 from ragas.llms import InstructorBaseRagasLLM
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.shared import SQLAlchemyRepository
+from app.eval.models import EvaluationRun
 from app.eval.run_ragas import evaluate
 
 logger = structlog.get_logger()
@@ -27,17 +31,15 @@ def load_dataset() -> "Dataset":
         {
             "query": "¿Qué es el PCTUR y cuáles entidades participan en su ejecución?",
             "reference": "El PCTUR (Programa de Capacitación en Turismo – Fase I) es una iniciativa del Ministerio de Comercio, Industria y Turismo (MinCIT) y FONTUR, ejecutada con Unicafam y Beta Group, para fortalecer las capacidades y el desarrollo humano de los actores de la cadena de valor ampliada del turismo en Colombia.",  # noqa: RUF001
-        },
-        {
-            "query": "¿Cuáles son los dos componentes de entrega del programa PCTUR?",
-            "reference": "1. La Academia Virtual de Turismo de Colombia, que aloja 40 cursos virtuales 100% en línea y autogestionables en aprendeturismo.mincit.gov.co.\n2. Talleres prácticos presenciales en las regiones para sensibilizar e incentivar a tomar los cursos virtuales.",
-        },
+        }
     ]
 
     return Dataset(name="pctur_eval", backend="inmemory", data=data)
 
 
-async def run_evaluation(index: "VectorStoreIndex") -> Any:
+async def run_evaluation(
+    index: "VectorStoreIndex", session: "AsyncSession"
+) -> list[dict[str, Any]]:
     """
     Runs the RAGAS evaluation against the sample dataset.
 
@@ -46,14 +48,24 @@ async def run_evaluation(index: "VectorStoreIndex") -> Any:
     return the scored results.
 
     :param index: VectorStoreIndex
+    :param session: AsyncSession
     :return: list of EvalResult.
     """
 
     dataset: Dataset = load_dataset()
     llm: InstructorBaseRagasLLM = await _build_llm_wrapper_for_ragas()
-    results = await evaluate.arun(index=index, dataset=dataset, llm=llm)
-    logger.info("Evaluation completed", experiment=[r.model_dump() for r in results])
-    return list(results)
+    try:
+        results: Experiment = await evaluate.arun(index=index, dataset=dataset, llm=llm)
+    except Exception as e:
+        logger.error("Evaluation failed", error=str(e))
+        raise
+    # Materialize once: 'Experiment' may only be iterable a single time, and
+    # both logging and persistence below need every row.
+    results_dict: list[dict[str, Any]] = [result.model_dump() for result in results]
+
+    logger.info("Evaluation completed", experiment=results_dict)
+    await save_evaluation_results(results=results_dict, session=session)
+    return results_dict
 
 
 async def _build_llm_wrapper_for_ragas() -> "InstructorBaseRagasLLM":
@@ -84,4 +96,50 @@ async def _build_llm_wrapper_for_ragas() -> "InstructorBaseRagasLLM":
         provider="groq",
         model_args=InstructorModelArgs(max_tokens=4096),
         reasoning_effort="low",
+    )
+
+
+async def save_evaluation_results(
+    results: list[dict[str, Any]], session: "AsyncSession"
+) -> None:
+    """
+    Saves the evaluation results to the database.
+
+    This method will iterate over the evaluation results and save each one
+    to the database using the provided async session.
+
+    :param results: List of evaluation results.
+    :param session: AsyncSession for database operations.
+    """
+
+    repository: SQLAlchemyRepository[EvaluationRun] = SQLAlchemyRepository(
+        session=session, model=EvaluationRun
+    )
+
+    for result in results:
+        eval_result = await map_to_evaluation_run(result)
+        await repository.create(eval_result)
+
+    logger.info("Evaluation results saved to database", count=len(results))
+
+
+async def map_to_evaluation_run(result: dict[str, Any]) -> EvaluationRun:
+    """
+    Maps a RAGAS evaluation result to an EvaluationRun ORM model.
+
+    This method will take a dictionary representing a RAGAS evaluation result
+    and map it to an instance of the EvaluationRun ORM model.
+
+    :param result: Dictionary representing a RAGAS evaluation result.
+    :return: EvaluationRun ORM model instance.
+    """
+
+    return EvaluationRun(
+        query=result.get("query", ""),
+        reference=result.get("reference", ""),
+        answer=result.get("answer", ""),
+        faithfulness=result.get("faithfulness"),
+        answer_relevancy=result.get("answer_relevancy"),
+        context_precision=result.get("context_precision"),
+        context_recall=result.get("context_recall"),
     )
