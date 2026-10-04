@@ -21,9 +21,11 @@ class BaseORMModel(DeclarativeBase):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid7
     )
-    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, onupdate=lambda: datetime.now(UTC), nullable=True
+        DateTime(timezone=True), onupdate=lambda: datetime.now(UTC), nullable=True
     )
 
 
