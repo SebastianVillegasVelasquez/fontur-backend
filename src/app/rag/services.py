@@ -35,7 +35,7 @@ async def connect_to_index(
     )
 
 
-async def build_vector_store() -> PGVectorStore:
+async def build_vector_store(table_name: str | None = None) -> PGVectorStore:
     """
     Builds a PGVectorStore instance.
 
@@ -51,6 +51,9 @@ async def build_vector_store() -> PGVectorStore:
         host=ProjectConfig.PGVECTOR_HOST,
         port=ProjectConfig.PGVECTOR_PORT,
         user=ProjectConfig.PGVECTOR_USER,
+        table_name=ProjectConfig.PGVECTOR_TABLE_NAME
+        if table_name is None
+        else table_name,
         password=ProjectConfig.PGVECTOR_PASSWORD,
         debug=bool(ProjectConfig.DEBUG_MODE),
         embed_dim=384,
