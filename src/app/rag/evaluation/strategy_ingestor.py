@@ -1,0 +1,99 @@
+import asyncio
+from collections.abc import AsyncGenerator
+from typing import Any
+
+import structlog
+from llama_index.core.node_parser import SentenceSplitter, SimpleNodeParser
+from llama_index.vector_stores.postgres import PGVectorStore
+
+from app.rag.evaluation.schemas import StrategyEvaluation
+from app.rag.scripts.ingest import run_ingestion
+from app.rag.services import build_vector_store
+
+logger = structlog.get_logger(__name__)
+
+
+strategies: dict[str, Any] = {
+    "simple": SimpleNodeParser,
+    "sentence": SentenceSplitter,
+}
+
+parameters = {
+    "low": {"chunk_size": 512, "chunk_overlap": 100},
+    "medium": {"chunk_size": 1024, "chunk_overlap": 200},
+    "high": {"chunk_size": 2048, "chunk_overlap": 300},
+}
+
+
+def build_strategy_table_name(
+    strategy_name: str, chunk_size: int, chunk_overlap: int
+) -> str:
+    """
+    Builds the deterministic pgvector table name for a chunking strategy.
+
+    Both the ingestion side (this module) and the evaluation side
+    (app.rag.evaluation.services) must call this same function so a
+    strategy picked at request time always resolves to the table that was
+    actually ingested for it.
+
+    :param strategy_name: Key from the 'strategies' mapping (e.g. 'sentence').
+    :param chunk_size: Chunk size used by the strategy.
+    :param chunk_overlap: Chunk overlap used by the strategy.
+    :return: The pgvector table name for this strategy/parameter combination.
+    """
+
+    return f"strategy_{strategy_name}_size_{chunk_size}_overlap_{chunk_overlap}"
+
+
+async def evaluate_chunking_strategies() -> AsyncGenerator[StrategyEvaluation, None]:
+    """
+    Builds every strategy/parameter combination to be ingested.
+
+    This iterates the cartesian product of 'strategies' and 'parameters' and
+    yields one 'StrategyEvaluation' per combination, each holding an already
+    instantiated node parser ready to be used as an ingestion transformation.
+
+    :return: AsyncGenerator yielding one StrategyEvaluation per combination.
+    """
+
+    for strategy_name, strategy in strategies.items():
+        for parameter_name, parameter_values in parameters.items():
+            logger.info(
+                "Evaluating chunking strategy",
+                strategy=strategy_name,
+                parameters=parameter_name,
+                values=parameter_values,
+            )
+            yield StrategyEvaluation(
+                strategy_name=strategy_name,
+                chunk_size=parameter_values.get("chunk_size", 0),
+                chunk_overlap=parameter_values.get("chunk_overlap", 0),
+                strategy=strategy(**parameter_values),
+            )
+
+
+async def run_strategies_ingest() -> None:
+    """
+    Ingests the documents once per strategy/parameter combination.
+
+    For each 'StrategyEvaluation' this builds a 'PGVectorStore' pointed at
+    its own deterministic table (via 'build_strategy_table_name') and runs
+    the ingestion pipeline against it, this is the offline, one-time job
+    that physically creates the embeddings the evaluation endpoint later
+    reads from.
+
+    :return: None
+    """
+
+    async for value in evaluate_chunking_strategies():
+        table_name = build_strategy_table_name(
+            strategy_name=value.strategy_name,
+            chunk_size=value.chunk_size,
+            chunk_overlap=value.chunk_overlap,
+        )
+        instance: PGVectorStore = await build_vector_store(table_name=table_name)
+        await run_ingestion(transformation=value.strategy, vector_store=instance)
+
+
+if __name__ == "__main__":
+    asyncio.run(run_strategies_ingest())
