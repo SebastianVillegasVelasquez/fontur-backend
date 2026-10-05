@@ -12,3 +12,7 @@ class NoRelevantContextError(RagException):
 
 class GenerationError(RagException):
     """The LLM model fails at generating a response to the user query"""
+
+
+class UnknownChunkingStrategyError(RagException):
+    """Requested chunking strategy name is not in the 'strategies' mapping"""
