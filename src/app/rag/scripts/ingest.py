@@ -3,26 +3,28 @@ import asyncio
 
 from llama_index.core import Document, StorageContext, VectorStoreIndex
 from llama_index.core.schema import TransformComponent
+from llama_index.vector_stores.postgres import PGVectorStore
 
 from app.core.config import ProjectConfig
 from app.core.utils import DATA_DIR
 
 
-async def run_ingestion(transformation: TransformComponent) -> None:
+async def run_ingestion(
+    transformation: TransformComponent, vector_store: PGVectorStore
+) -> None:
     """
     Runs the ingestion pipeline.
 
     This functions it's called manually whenever the data needs to be refreshed.
 
+    :param vector_store: PGVectorStore
     :param transformation: TransformComponent to be applied to the data.
     :return: None
     """
 
-    from app.rag.services import build_vector_store
-
-    documents = read_and_transform_documents()
-    vector_store = await build_vector_store()
-    storage_context = StorageContext.from_defaults(
+    documents: list[Document] = read_and_transform_documents()
+    vector_store: PGVectorStore = vector_store
+    storage_context: StorageContext = StorageContext.from_defaults(
         vector_store=vector_store
     )  # This injects the PGvector instead of JSON default behavior
     VectorStoreIndex.from_documents(
@@ -105,10 +107,13 @@ def build_parser():
 
 
 async def main():
+    from app.rag.services import build_vector_store
+
     parser = build_parser()
     args = parser.parse_args()
-    transformations = build_transformations(args)
-    await run_ingestion(transformations)
+    transformation = build_transformations(args)
+    vector_store = await build_vector_store()
+    await run_ingestion(transformation=transformation, vector_store=vector_store)
 
 
 if __name__ == "__main__":
