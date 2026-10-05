@@ -5,6 +5,8 @@ from fastapi.responses import StreamingResponse
 from llama_index.core import VectorStoreIndex
 
 from app.core.dependencies import get_vector_index
+from app.rag.evaluation.schemas import EvaluationPromptRequest
+from app.rag.evaluation.services import evaluate_prompt_with_strategy
 from app.rag.schemas import PromptRequest
 from app.rag.services import response_user_query
 
@@ -18,5 +20,15 @@ async def perform_rag(
 ):
     return StreamingResponse(
         response_user_query(request=request, index=vector_index),
+        media_type="text/plain",
+    )
+
+
+@router.post(
+    "/chunk/eval", status_code=200, summary="Test different chunking strategies"
+)
+async def test_chunk_strategies(request: EvaluationPromptRequest):
+    return StreamingResponse(
+        evaluate_prompt_with_strategy(request=request),
         media_type="text/plain",
     )
