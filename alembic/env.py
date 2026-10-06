@@ -1,6 +1,6 @@
 from logging.config import fileConfig
 
-import app.eval.models
+import app.eval.domain.models
 from alembic import context
 
 # this is the Alembic Config object, which provides
@@ -16,7 +16,7 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.BaseORMModel.metadata
-target_metadata = app.eval.models.BaseORMModel.metadata
+target_metadata = app.eval.domain.models.BaseORMModel.metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
