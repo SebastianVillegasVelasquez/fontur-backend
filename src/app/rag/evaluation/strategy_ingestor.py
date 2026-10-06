@@ -11,9 +11,9 @@ from llama_index.core.node_parser import (
 )
 from llama_index.vector_stores.postgres import PGVectorStore
 
+from app.rag.domain.services import build_vector_store
 from app.rag.evaluation.schemas import StrategyEvaluation
 from app.rag.scripts.ingest import run_ingestion
-from app.rag.services import build_vector_store
 
 logger = structlog.get_logger(__name__)
 

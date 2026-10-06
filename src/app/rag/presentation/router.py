@@ -6,10 +6,10 @@ from llama_index.core import VectorStoreIndex
 from llama_index.core.postprocessor import SentenceTransformerRerank
 
 from app.core.dependencies import get_reranker, get_vector_index
+from app.rag.domain.services import response_user_query
 from app.rag.evaluation.schemas import EvaluationPromptRequest
 from app.rag.evaluation.services import evaluate_prompt_with_strategy
-from app.rag.schemas import PromptRequest
-from app.rag.services import response_user_query
+from app.rag.presentation.schemas import PromptRequest
 
 router = APIRouter(prefix="/rag", tags=["rag"])
 

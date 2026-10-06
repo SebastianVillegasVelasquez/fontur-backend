@@ -1,6 +1,7 @@
 import asyncio
 
 from llama_index.core import VectorStoreIndex
+from llama_index.core.postprocessor import SentenceTransformerRerank
 from llama_index.core.schema import NodeWithScore
 from ragas import experiment
 from ragas.llms import InstructorBaseRagasLLM
@@ -11,9 +12,9 @@ from ragas.metrics.collections import (
 )
 
 # from app.eval.schemas import EvalResult
-from app.eval.schemas import EvalResult
-from app.rag.schemas import PromptRequest
-from app.rag.services import orchestrate_response
+from app.eval.presentation.schemas import EvalResult
+from app.rag.domain.services import orchestrate_response
+from app.rag.presentation.schemas import PromptRequest
 
 _llm_semaphore = asyncio.Semaphore(1)
 
@@ -38,9 +39,10 @@ async def _scored_call(scorer, **kwargs):
 @experiment(experiment_model=EvalResult)
 async def evaluate(
     row,
+    reranker: "SentenceTransformerRerank",
     index: "VectorStoreIndex",
     llm: "InstructorBaseRagasLLM",
-):
+) -> EvalResult:
     """
     Scores a single dataset row against the RAG pipeline.
 
@@ -50,6 +52,7 @@ async def evaluate(
     LLM, 'ragas' injects 'row' automatically when this is run through
     'evaluate.arun'.
 
+    :param reranker: A reranker strategy.
     :param row: A single dataset entry with 'query' and 'reference'.
     :param index: VectorStoreIndex
     :param llm: InstructorBaseRagasLLM
@@ -58,7 +61,7 @@ async def evaluate(
 
     request = PromptRequest(query=row["query"])
     answer, context = await orchestrate_response(
-        request=request, index=index, return_nodes=True, use_streaming=False
+        request=request, index=index, use_streaming=False, reranker=reranker
     )
 
     context: list[str] = await _serialize_context(context)
