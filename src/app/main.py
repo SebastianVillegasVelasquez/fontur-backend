@@ -9,6 +9,7 @@ from app.core.exceptions import (
     NoRelevantContextError,
     RagException,
     RetrievalError,
+    UnknownChunkingStrategyError,
 )
 from app.core.lifespan import lifespan
 from app.eval.router import router as eval_router
@@ -25,7 +26,7 @@ app.add_middleware(
 )
 
 
-@app.exception_handler(NoRelevantContextError)
+@app.exception_handler(RagException)
 async def rag_exception_handler(exc: RagException):
     logger = structlog.get_logger()
     logger.error("rag_exception", exception_type=type(exc).__name__, detail=str(exc))
@@ -34,6 +35,7 @@ async def rag_exception_handler(exc: RagException):
         RetrievalError: 503,
         NoRelevantContextError: 404,
         GenerationError: 502,
+        UnknownChunkingStrategyError: 400,
     }
     status_code = status_map.get(type(exc), 500)
 
