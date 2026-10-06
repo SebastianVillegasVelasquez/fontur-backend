@@ -3,7 +3,12 @@ from collections.abc import AsyncGenerator
 from typing import Any
 
 import structlog
-from llama_index.core.node_parser import SentenceSplitter, SimpleNodeParser
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from llama_index.core.node_parser import (
+    LangchainNodeParser,
+    SentenceSplitter,
+    SimpleNodeParser,
+)
 from llama_index.vector_stores.postgres import PGVectorStore
 
 from app.rag.evaluation.schemas import StrategyEvaluation
@@ -16,6 +21,10 @@ logger = structlog.get_logger(__name__)
 strategies: dict[str, Any] = {
     "simple": SimpleNodeParser,
     "sentence": SentenceSplitter,
+    "recursive": {
+        "func": lambda: LangchainNodeParser(RecursiveCharacterTextSplitter()),
+        "is_done": False,
+    },
 }
 
 parameters = {
@@ -26,7 +35,7 @@ parameters = {
 
 
 def build_strategy_table_name(
-    strategy_name: str, chunk_size: int, chunk_overlap: int
+    strategy_name: str, chunk_size: int | None, chunk_overlap: int | None
 ) -> str:
     """
     Builds the deterministic pgvector table name for a chunking strategy.
@@ -41,6 +50,8 @@ def build_strategy_table_name(
     :param chunk_overlap: Chunk overlap used by the strategy.
     :return: The pgvector table name for this strategy/parameter combination.
     """
+    if not chunk_size and not chunk_overlap:
+        return f"strategy_{strategy_name}"
 
     return f"strategy_{strategy_name}_size_{chunk_size}_overlap_{chunk_overlap}"
 
@@ -64,12 +75,23 @@ async def evaluate_chunking_strategies() -> AsyncGenerator[StrategyEvaluation, N
                 parameters=parameter_name,
                 values=parameter_values,
             )
-            yield StrategyEvaluation(
-                strategy_name=strategy_name,
-                chunk_size=parameter_values.get("chunk_size", 0),
-                chunk_overlap=parameter_values.get("chunk_overlap", 0),
-                strategy=strategy(**parameter_values),
-            )
+
+            if strategy_name == "recursive":
+                if strategy.get("is_done"):
+                    continue
+                yield StrategyEvaluation(
+                    strategy_name=strategy_name,
+                    chunk_size=None,
+                    chunk_overlap=None,
+                    strategy=strategy.get("func")(),
+                )
+            else:
+                yield StrategyEvaluation(
+                    strategy_name=strategy_name,
+                    chunk_size=parameter_values.get("chunk_size", 0),
+                    chunk_overlap=parameter_values.get("chunk_overlap", 0),
+                    strategy=strategy(**parameter_values),
+                )
 
 
 async def run_strategies_ingest() -> None:

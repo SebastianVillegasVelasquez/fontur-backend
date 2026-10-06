@@ -1,6 +1,7 @@
 from collections.abc import AsyncGenerator
 
 from llama_index.core import VectorStoreIndex
+from llama_index.core.postprocessor import SentenceTransformerRerank
 from llama_index.vector_stores.postgres import PGVectorStore
 
 from app.core.config import ProjectConfig
@@ -93,6 +94,7 @@ async def build_dynamic_index(
 
 async def evaluate_prompt_with_strategy(
     request: EvaluationPromptRequest,
+    reranker: SentenceTransformerRerank,
 ) -> AsyncGenerator[str, None]:
     """
     Streams the RAG response for 'request.query' using the requested
@@ -104,6 +106,7 @@ async def evaluate_prompt_with_strategy(
 
     :param request: EvaluationPromptRequest with the query and the chunking
         strategy/parameters to test.
+    :param reranker: SentenceTransformerRerank, loaded once at startup.
     :return: AsyncGenerator yielding response chunks as they are synthesized.
     :raises UnknownChunkingStrategyError: If 'request.strategy_name' is not registered.
     """
@@ -116,5 +119,7 @@ async def evaluate_prompt_with_strategy(
 
     prompt_request = PromptRequest(query=request.query, top_k=request.top_k)
 
-    async for chunk in response_user_query(request=prompt_request, index=index):
+    async for chunk in response_user_query(
+        request=prompt_request, index=index, reranker=reranker
+    ):
         yield chunk

@@ -12,8 +12,8 @@ class StrategyEvaluation(BaseModelConfig):
             min_length=1,
         ),
     ]
-    chunk_size: int
-    chunk_overlap: int
+    chunk_size: int | None
+    chunk_overlap: int | None
     strategy: Any
 
 
@@ -40,6 +40,6 @@ class EvaluationPromptRequest(BaseModelConfig):
             description="Key from the 'strategies' mapping, e.g. 'sentence'.",
         ),
     ]
-    chunk_size: int
-    chunk_overlap: int
+    chunk_size: int | None
+    chunk_overlap: int | None
     top_k: int = 5
