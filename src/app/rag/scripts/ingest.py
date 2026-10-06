@@ -44,7 +44,12 @@ def read_and_transform_documents() -> list[Document]:
     """
     from llama_index.core import SimpleDirectoryReader
 
-    documents = SimpleDirectoryReader(DATA_DIR).load_data()
+    def filename_metadata(filename):
+        return {"filename": filename}
+
+    documents = SimpleDirectoryReader(
+        DATA_DIR, file_metadata=filename_metadata
+    ).load_data()
 
     for doc in documents:
         clean_data = clean_text(doc.text)
