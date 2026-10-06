@@ -6,10 +6,10 @@ from llama_index.vector_stores.postgres import PGVectorStore
 
 from app.core.config import ProjectConfig
 from app.core.exceptions import UnknownChunkingStrategyError
+from app.rag.domain.services import build_vector_store, response_user_query
 from app.rag.evaluation.schemas import EvaluationPromptRequest
 from app.rag.evaluation.strategy_ingestor import build_strategy_table_name, strategies
-from app.rag.schemas import PromptRequest
-from app.rag.services import build_vector_store, response_user_query
+from app.rag.presentation.schemas import PromptRequest
 
 
 def _ensure_known_strategy(strategy_name: str) -> None:
@@ -32,7 +32,7 @@ def _ensure_known_strategy(strategy_name: str) -> None:
 
 
 async def build_dynamic_vector_store(
-    strategy_name: str, chunk_size: int, chunk_overlap: int
+    strategy_name: str, chunk_size: int | None, chunk_overlap: int | None
 ) -> PGVectorStore:
     """
     Builds the 'PGVectorStore' for a specific strategy/parameter combination.
@@ -61,7 +61,7 @@ async def build_dynamic_vector_store(
 
 
 async def build_dynamic_index(
-    strategy_name: str, chunk_size: int, chunk_overlap: int
+    strategy_name: str, chunk_size: int | None, chunk_overlap: int | None
 ) -> VectorStoreIndex:
     """
     Builds a 'VectorStoreIndex' for a specific strategy/parameter combination.
