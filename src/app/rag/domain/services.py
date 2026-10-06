@@ -12,7 +12,7 @@ from llama_index.vector_stores.postgres import PGVectorStore
 from starlette.concurrency import iterate_in_threadpool
 
 from app.core.config import ProjectConfig
-from app.rag.schemas import PromptRequest
+from app.rag.presentation.schemas import PromptRequest
 
 logger = structlog.get_logger()
 
@@ -77,7 +77,7 @@ async def retrieve_documents(
     :return: PromptResponse
     """
 
-    from app.rag.retrieval import retrieve
+    from app.rag.domain.retrieval import retrieve
 
     nodes: list[NodeWithScore] = await retrieve(vector_index=index, query=request.query)
 
@@ -98,7 +98,7 @@ async def build_synthesizer(use_streaming: bool = True) -> BaseSynthesizer:
 
     from llama_index.core import get_response_synthesizer
 
-    from app.rag.prompts import get_prompt_template
+    from app.rag.domain.prompts import get_prompt_template
 
     synthesizer: BaseSynthesizer = get_response_synthesizer(
         llm=ProjectConfig.llm_model,
@@ -157,7 +157,7 @@ async def orchestrate_response(
     :return: tuple of (synthesized response, retrieved nodes).
     """
 
-    from app.rag.retrieval import rerank_nodes
+    from app.rag.domain.retrieval import rerank_nodes
 
     nodes: list[NodeWithScore] = await retrieve_documents(request=request, index=index)
     nodes = rerank_nodes(nodes=nodes, query=request.query, reranker=reranker)

@@ -10,9 +10,9 @@ from ragas.llms.base import InstructorModelArgs
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.shared import SQLAlchemyRepository
-from app.eval.llm_wrapper import LlmWrapper
-from app.eval.models import EvaluationRun
-from app.eval.run_ragas import evaluate
+from app.eval.domain.llm_wrapper import LlmWrapper
+from app.eval.domain.models import EvaluationRun
+from app.eval.domain.run_ragas import evaluate
 
 logger = structlog.get_logger()
 

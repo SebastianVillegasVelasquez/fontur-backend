@@ -12,8 +12,8 @@ from app.core.exceptions import (
     UnknownChunkingStrategyError,
 )
 from app.core.lifespan import lifespan
-from app.eval.router import router as eval_router
-from app.rag.router import router as rag_router
+from app.eval.presentation.router import router as eval_router
+from app.rag.presentation.router import router as rag_router
 
 app = FastAPI(lifespan=lifespan)
 

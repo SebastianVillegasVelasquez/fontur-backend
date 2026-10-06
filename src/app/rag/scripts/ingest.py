@@ -112,7 +112,7 @@ def build_parser():
 
 
 async def main():
-    from app.rag.services import build_vector_store
+    from app.rag.domain.services import build_vector_store
 
     parser = build_parser()
     args = parser.parse_args()

@@ -6,7 +6,7 @@ from llama_index.core import VectorStoreIndex
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_async_session, get_vector_index
-from app.eval.services import run_evaluation
+from app.eval.domain import run_evaluation
 
 router = APIRouter(prefix="/eval", tags=["eval"])
 
