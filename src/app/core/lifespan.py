@@ -34,6 +34,19 @@ async def lifespan(app: FastAPI):
         logger.error("embedding_model_load_failed", error=str(e))
 
     try:
+        logger.info("Loading the reranker model...")
+        start = time.perf_counter()
+        app.state.reranker = ProjectConfig.reranker_model
+        duration = time.perf_counter() - start
+        logger.info(
+            "reranker_model_loaded",
+            model=ProjectConfig.RERANKER_MODEL,
+            duration_seconds=round(duration, 2),
+        )
+    except Exception as e:
+        logger.error("reranker_model_load_failed", error=str(e))
+
+    try:
         app.state.vector_index = await connect_to_index(app.state.embedding_model)
     except Exception as e:
         logger.error("vector_index_load_failed", error=str(e))
@@ -51,6 +64,7 @@ async def lifespan(app: FastAPI):
 
     logger.info("Deleting the HuggingFace model...")
     del app.state.embedding_model
+    del app.state.reranker
     logger.info("Model deleted successfully!")
     logger.info("Closing the database connection...")
     await app.state.async_engine.dispose()

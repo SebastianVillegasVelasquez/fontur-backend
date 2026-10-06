@@ -1,15 +1,16 @@
 from typing import Any
 
 import structlog
-from instructor import AsyncInstructor, Mode
-from instructor.providers.groq.client import from_groq
+from instructor import Mode
 from llama_index.core import VectorStoreIndex
 from ragas import Experiment
 from ragas.dataset import Dataset
 from ragas.llms import InstructorBaseRagasLLM
+from ragas.llms.base import InstructorModelArgs
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.shared import SQLAlchemyRepository
+from app.eval.llm_wrapper import LlmWrapper
 from app.eval.models import EvaluationRun
 from app.eval.run_ragas import evaluate
 
@@ -53,14 +54,12 @@ async def run_evaluation(
     """
 
     dataset: Dataset = load_dataset()
-    llm: InstructorBaseRagasLLM = await _build_llm_wrapper_for_ragas()
+    llm: InstructorBaseRagasLLM = _build_llm()
     try:
         results: Experiment = await evaluate.arun(index=index, dataset=dataset, llm=llm)
     except Exception as e:
         logger.error("Evaluation failed", error=str(e))
         raise
-    # Materialize once: 'Experiment' may only be iterable a single time, and
-    # both logging and persistence below need every row.
     results_dict: list[dict[str, Any]] = [result.model_dump() for result in results]
 
     logger.info("Evaluation completed", experiment=results_dict)
@@ -68,32 +67,28 @@ async def run_evaluation(
     return results_dict
 
 
-async def _build_llm_wrapper_for_ragas() -> "InstructorBaseRagasLLM":
+def _build_llm() -> "InstructorBaseRagasLLM":
     """
-    Builds the Groq LLM wrapper used by RAGAS as the judge.
+    Builds the Groq-backed judge LLM used by RAGAS.
 
-    This method will create an async Groq client, patch it with Instructor
-    using the JSON schema mode instead of forced tool-calling, and wrap it
-    into an InstructorLLM with a low reasoning effort and a higher token
-    budget so the judge can finish both its reasoning and the structured
-    output without being truncated.
+    This uses 'LlmWrapper' to patch a Groq SDK client with 'instructor' in
+    JSON schema mode and wrap it into an 'InstructorLLM', configured with a
+    higher token budget and a low reasoning effort so the judge can finish
+    both its reasoning and the structured output without being truncated.
 
     :return: InstructorBaseRagasLLM
     """
 
-    from groq import AsyncGroq as GroqSDKClient
-    from ragas.llms import InstructorLLM
-    from ragas.llms.base import InstructorModelArgs
-
     from app.core.config import ProjectConfig
 
-    groq_client: GroqSDKClient = GroqSDKClient(api_key=ProjectConfig.LLM_KEY)
-    patched_client: AsyncInstructor = from_groq(groq_client, mode=Mode.JSON_SCHEMA)
-
-    return InstructorLLM(
-        client=patched_client,
-        model=ProjectConfig.LLM_MODEL,
+    llm_wrapper = LlmWrapper()
+    llm_wrapper.client = "groq"
+    return llm_wrapper.get_wrapper(
+        client="groq",
+        api_key=ProjectConfig.LLM_KEY,
+        mode=Mode.JSON_SCHEMA,
         provider="groq",
+        model=ProjectConfig.LLM_MODEL,
         model_args=InstructorModelArgs(max_tokens=4096),
         reasoning_effort="low",
     )

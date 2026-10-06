@@ -18,7 +18,6 @@ __pycache__/
 *.http
 
 # Docs and data
-*/data/
-src/app/rag/data/
+**/data/
 */models
 /src/app/models

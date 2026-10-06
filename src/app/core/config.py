@@ -1,6 +1,7 @@
 from functools import cached_property
 from typing import Any
 
+from llama_index.core.postprocessor import SentenceTransformerRerank
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.llms.groq import Groq
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -25,6 +26,11 @@ class _ProjectConfig(BaseSettings):
 
     # Embeddings
     EMBEDDING_MODEL: str
+
+    # Reranker (semantic narrowing stage, runs locally, no LLM/API calls)
+    RERANKER_MODEL: str
+    RERANKER_TOP_N: int = 3
+    RERANK_SIMILARITY_CUTOFF: float | None = None
 
     # PG vector
     PGVECTOR_DATABASE: str
@@ -57,6 +63,21 @@ class _ProjectConfig(BaseSettings):
             logger.error("embedding_model_not_found", model_path=MODELS_PATH)
         logger.info("Trying to load the model from HuggingFace...")
         return HuggingFaceEmbedding(model_name=self.EMBEDDING_MODEL)
+
+    @cached_property
+    def reranker_model(self) -> SentenceTransformerRerank:
+        """
+        Local cross-encoder reranker used as the semantic-narrowing stage.
+
+        Unlike 'LLMRerank', this scores candidates with a local
+        sentence-transformers cross-encoder, so it never calls the Groq
+        LLM — it only spends local compute, which matters since the LLM
+        call is rate-limited on the free tier.
+        """
+
+        return SentenceTransformerRerank(
+            top_n=self.RERANKER_TOP_N, model=self.RERANKER_MODEL
+        )
 
     @staticmethod
     def basic_text_splitter(chunk_size: int, chunk_overlap: int) -> object:
