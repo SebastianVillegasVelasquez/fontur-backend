@@ -4,6 +4,7 @@ from typing import Any
 import structlog
 from llama_index.core import VectorStoreIndex
 from llama_index.core.base.response.schema import RESPONSE_TYPE
+from llama_index.core.postprocessor import SentenceTransformerRerank
 from llama_index.core.response_synthesizers import BaseSynthesizer, ResponseMode
 from llama_index.core.schema import NodeWithScore
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
@@ -57,6 +58,7 @@ async def build_vector_store(table_name: str | None = None) -> PGVectorStore:
         password=ProjectConfig.PGVECTOR_PASSWORD,
         debug=bool(ProjectConfig.DEBUG_MODE),
         embed_dim=384,
+        hybrid_search=True,
     )
 
 
@@ -135,34 +137,42 @@ async def get_synthesizer_response(
 async def orchestrate_response(
     request: PromptRequest,
     index: VectorStoreIndex,
-    return_nodes: bool = False,
+    reranker: SentenceTransformerRerank,
     use_streaming: bool = True,
 ) -> tuple[Any, list[NodeWithScore]] | Any:
     """
     Orchestrate the retrieval and synthesis of the response.
 
-    This method will retrieve the relevant documents from the vector store,
-    build the synthesizer, and use it to synthesize the response for the
-    user query.
+    This runs the two-stage retrieval cascade before synthesis: first the
+    cheap, DB-level candidates from 'retrieve_documents' (lexical and/or
+    metadata, depending on how the index's retriever was configured), then
+    'rerank_nodes' narrows that set down locally (no LLM call) before the
+    nodes ever reach the synthesizer, this is what keeps the synthesizer's
+    prompt small and protects the Groq free tier's rate limit.
 
     :param use_streaming: Bool
-    :param return_nodes: Bool
     :param request: PromptRequest
     :param index: VectorStoreIndex
-    :return: The synthesized response.
+    :param reranker: SentenceTransformerRerank, loaded once at startup.
+    :return: tuple of (synthesized response, retrieved nodes).
     """
 
+    from app.rag.retrieval import rerank_nodes
+
     nodes: list[NodeWithScore] = await retrieve_documents(request=request, index=index)
+    nodes = rerank_nodes(nodes=nodes, query=request.query, reranker=reranker)
     synthesizer: BaseSynthesizer = await build_synthesizer(use_streaming=use_streaming)
     response: Any = await get_synthesizer_response(
         synthesizer, request, nodes, use_streaming=use_streaming
     )
 
-    return response, nodes if return_nodes else response
+    return response, nodes
 
 
 async def response_user_query(
-    request: PromptRequest, index: VectorStoreIndex, return_nodes: bool = False
+    request: PromptRequest,
+    index: VectorStoreIndex,
+    reranker: SentenceTransformerRerank,
 ) -> AsyncGenerator[str, None]:
     """
     Streams the synthesized response for the user query.
@@ -171,14 +181,14 @@ async def response_user_query(
     PromptResponse, the router will use this generator to stream the
     response back to the client.
 
-    :param return_nodes: Bool
     :param request: PromptRequest
     :param index: VectorStoreIndex
+    :param reranker: SentenceTransformerRerank, loaded once at startup.
     :return: AsyncGenerator[str, None]
     """
 
-    llm_response: Any = await orchestrate_response(
-        request=request, index=index, return_nodes=return_nodes
+    llm_response, _ = await orchestrate_response(
+        request=request, index=index, reranker=reranker
     )
     try:
         async for chunk in iterate_in_threadpool(llm_response.response_gen):
