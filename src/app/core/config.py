@@ -123,7 +123,9 @@ class _ProjectConfig(BaseSettings):
 
 
 class BaseModelConfig(BaseSettings):
-    model_config = SettingsConfigDict(extra="forbid", case_sensitive=False)
+    model_config = SettingsConfigDict(
+        extra="forbid", case_sensitive=False, from_attributes=True
+    )
 
 
 ProjectConfig = _ProjectConfig()  # type: ignore
