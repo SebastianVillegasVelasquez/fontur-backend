@@ -1,14 +1,20 @@
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 
 from llama_index.core import VectorStoreIndex
 from llama_index.core.postprocessor import SentenceTransformerRerank
 from llama_index.vector_stores.postgres import PGVectorStore
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import ProjectConfig
 from app.core.exceptions import UnknownChunkingStrategyError
 from app.rag.domain.services import build_vector_store, response_user_query
+from app.rag.evaluation.domain.models import EvaluationCatalog
+from app.rag.evaluation.domain.strategy_ingestor import (
+    build_strategy_table_name,
+    strategies,
+)
+from app.rag.evaluation.presentation.schemas import LabEvaluationCatalog
 from app.rag.evaluation.schemas import EvaluationPromptRequest
-from app.rag.evaluation.strategy_ingestor import build_strategy_table_name, strategies
 from app.rag.presentation.schemas import PromptRequest
 
 
@@ -123,3 +129,29 @@ async def evaluate_prompt_with_strategy(
         request=prompt_request, index=index, reranker=reranker
     ):
         yield chunk
+
+
+async def get_catalog_from_db(session: AsyncSession) -> list[LabEvaluationCatalog]:
+    """
+    Return the catalog lab to test the RAG.
+
+    :param session: AsyncSession
+    :return: list[EvaluationCatalog]
+    """
+
+    from sqlalchemy import select
+
+    query = select(EvaluationCatalog)
+    catalog: Sequence[EvaluationCatalog] = (
+        (await session.execute(query)).scalars().all()
+    )
+    return _map_to_lab_catalog(data=list(catalog))
+
+
+def _map_to_lab_catalog(
+    data: list[EvaluationCatalog],
+) -> list[LabEvaluationCatalog]:
+    # def _to_dict(obj: EvaluationCatalog) -> dict:
+    #     return {c.key: getattr(obj, c.key) for c in obj.__table__.columns}
+
+    return [LabEvaluationCatalog.model_validate(row) for row in data]
