@@ -9,6 +9,7 @@ from app.core.config import ProjectConfig
 from app.core.database import build_async_engine
 from app.core.logging import configure_logging
 from app.rag.domain.services import connect_to_index
+from app.rag.evaluation.seed.evaluation_catalog_seed import seed_evaluation_catalog
 
 
 @asynccontextmanager
@@ -56,6 +57,8 @@ async def lifespan(app: FastAPI):
 
     except ConnectionError as e:
         logger.error("Postgresql connection failed", error=str(e))
+
+    await seed_evaluation_catalog(engine=app.state.async_engine)
 
     logger.info("System turned on successfully!")
 
