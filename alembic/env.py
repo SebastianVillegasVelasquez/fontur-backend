@@ -1,6 +1,7 @@
 from logging.config import fileConfig
 
 import app.eval.domain.models
+import app.rag.evaluation.domain.models
 from alembic import context
 
 # this is the Alembic Config object, which provides
@@ -28,7 +29,7 @@ target_metadata = app.eval.domain.models.BaseORMModel.metadata
 # existente en la base de datos (las 6 que ya tenía el proyecto) se
 # ignora por completo durante la comparación, así que nunca aparecerá
 # en un diff ni como "crear" ni como "borrar".
-OWNED_TABLES = {"evaluation_runs"}
+OWNED_TABLES = {"evaluation_runs", "evaluation_catalog"}
 
 
 def include_object(object, name, type_, reflected, compare_to):  # noqa: ARG001
