@@ -13,6 +13,7 @@ from app.core.exceptions import (
 )
 from app.core.lifespan import lifespan
 from app.eval.presentation.router import router as eval_router
+from app.rag.evaluation.presentation.router import router as lab_router
 from app.rag.presentation.router import router as rag_router
 
 app = FastAPI(lifespan=lifespan)
@@ -53,3 +54,4 @@ async def health_check():
 # Exceptions
 app.include_router(rag_router, prefix="/api/v1")
 app.include_router(eval_router, prefix="/api/v1")
+app.include_router(lab_router, prefix="/api/v1")
