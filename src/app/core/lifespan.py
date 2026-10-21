@@ -5,55 +5,66 @@ from typing import Any
 import structlog
 from fastapi import FastAPI
 
-from app.core.config import ProjectConfig
-from app.core.database import build_async_engine
+from app.core.config import get_config
+from app.core.database import build_async_engine, connect_to_index
 from app.core.logging import configure_logging
-from app.rag.domain.services import connect_to_index
-from app.rag.evaluation.seed.evaluation_catalog_seed import seed_evaluation_catalog
+from app.core.models import (
+    build_embedding_model,
+    build_llm_model,
+    build_reranker_model,
+)
+from app.lab_evaluation.seed.evaluation_catalog_seed import seed_evaluation_catalog
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+
+    app.state.config = get_config()
     configure_logging()
 
     logger: Any = structlog.get_logger()
 
     logger.info("Turning on the system!")
 
+    logger.info("Loading the embedding model...")
+
+    start = time.perf_counter()
+
+    app.state.embedding_model = build_embedding_model(
+        config=app.state.config, logger=logger
+    )
+
+    duration = time.perf_counter() - start
+
+    logger.info(
+        "embedding_model_loaded",
+        model=app.state.config.EMBEDDING_MODEL,
+        duration_seconds=round(duration, 2),
+    )
+
+    logger.info("Loading the reranker model...")
+    start = time.perf_counter()
+    app.state.reranker = build_reranker_model(config=app.state.config)
+    duration = time.perf_counter() - start
+    logger.info(
+        "reranker_model_loaded",
+        model=app.state.config.RERANKER_MODEL,
+        duration_seconds=round(duration, 2),
+    )
+
+    app.state.llm = build_llm_model(config=app.state.config)
+
     try:
-        logger.info("Loading the embedding model...")
-        start = time.perf_counter()
-        app.state.embedding_model = ProjectConfig.embedding_model
-        duration = time.perf_counter() - start
-        logger.info(
-            "embedding_model_loaded",
-            model=ProjectConfig.EMBEDDING_MODEL,
-            duration_seconds=round(duration, 2),
+        app.state.vector_index = await connect_to_index(
+            config=app.state.config,
+            embedding_model=app.state.embedding_model,
+            use_async=True,
         )
-
-    except ValueError as e:
-        logger.error("embedding_model_load_failed", error=str(e))
-
-    try:
-        logger.info("Loading the reranker model...")
-        start = time.perf_counter()
-        app.state.reranker = ProjectConfig.reranker_model
-        duration = time.perf_counter() - start
-        logger.info(
-            "reranker_model_loaded",
-            model=ProjectConfig.RERANKER_MODEL,
-            duration_seconds=round(duration, 2),
-        )
-    except Exception as e:
-        logger.error("reranker_model_load_failed", error=str(e))
-
-    try:
-        app.state.vector_index = await connect_to_index(app.state.embedding_model)
     except Exception as e:
         logger.error("vector_index_load_failed", error=str(e))
 
     try:
-        app.state.async_engine = build_async_engine()
+        app.state.async_engine = build_async_engine(config=app.state.config)
 
     except ConnectionError as e:
         logger.error("Postgresql connection failed", error=str(e))
@@ -63,6 +74,7 @@ async def lifespan(app: FastAPI):
     logger.info("System turned on successfully!")
 
     yield
+
     logger.info("Turning off the system...")
 
     logger.info("Deleting the HuggingFace model...")
