@@ -12,7 +12,6 @@ class PromptRequest(BaseModelConfig):
             min_length=1,
         ),
     ]
-    top_k: int = 5
 
 
 class PromptResponse(BaseModelConfig):
