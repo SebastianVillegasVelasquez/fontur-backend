@@ -1,16 +1,15 @@
-import argparse
 import asyncio
 
 from llama_index.core import Document, StorageContext, VectorStoreIndex
-from llama_index.core.schema import TransformComponent
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.vector_stores.postgres import PGVectorStore
 
-from app.core.config import ProjectConfig
 from app.core.utils import DATA_DIR
 
 
+# TODO: This function needs document transformations
 async def run_ingestion(
-    transformation: TransformComponent, vector_store: PGVectorStore
+    vector_store: PGVectorStore, embedding_model: HuggingFaceEmbedding
 ) -> None:
     """
     Runs the ingestion pipeline.
@@ -18,7 +17,7 @@ async def run_ingestion(
     This functions it's called manually whenever the data needs to be refreshed.
 
     :param vector_store: PGVectorStore
-    :param transformation: TransformComponent to be applied to the data.
+    :param embedding_model: Embedding model used to vectorize the documents.
     :return: None
     """
 
@@ -30,8 +29,7 @@ async def run_ingestion(
     VectorStoreIndex.from_documents(
         documents,
         storage_context=storage_context,
-        embed_model=ProjectConfig.embedding_model,
-        transformations=[transformation],
+        embed_model=embedding_model,
         show_progress=True,
     )
 
@@ -73,52 +71,19 @@ def clean_text(text: str) -> str:
     return re.sub(pattern, "", text)
 
 
-def build_transformations(args: argparse.Namespace) -> TransformComponent:
-    """
-    Create a transformation based on the chunking strategy.
-
-    :param args: Argparse.Namespace containing the chunking strategy.
-    :return: TransformComponent
-    """
-
-    from llama_index.core.node_parser import SentenceSplitter
-
-    transformation = {"sentence": SentenceSplitter(chunk_size=args.chunk_size)}
-
-    return transformation[args.strategy]
-
-
-def build_parser():
-    parser = argparse.ArgumentParser(
-        description="Ingest data using different chunking strategies."
-    )
-
-    parser.add_argument(
-        "--strategy",
-        type=str,
-        default="sentence",
-        help="Chunking strategy to use for data ingestion. "
-        "Options: 'sentence', 'basic', 'recursive'."
-        "Default: 'sentence'.",
-    )
-
-    parser.add_argument(
-        "--chunk_size",
-        type=int,
-        default=256,
-        help="Chunk size for the chunking strategy. Default: 256.",
-    )
-    return parser
-
-
 async def main():
-    from app.rag.domain.services import build_vector_store
+    import structlog
 
-    parser = build_parser()
-    args = parser.parse_args()
-    transformation = build_transformations(args)
-    vector_store = await build_vector_store()
-    await run_ingestion(transformation=transformation, vector_store=vector_store)
+    from app.core.config import get_config
+    from app.core.database import build_pgvector_store
+    from app.core.models import build_embedding_model
+
+    config = get_config()
+    vector_store = await build_pgvector_store(config=config)
+    embedding_model = build_embedding_model(
+        config=config, logger=structlog.get_logger()
+    )
+    await run_ingestion(vector_store=vector_store, embedding_model=embedding_model)
 
 
 if __name__ == "__main__":
