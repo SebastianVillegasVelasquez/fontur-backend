@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.core.config import ProjectConfig
+from app.core.config import get_config
 from app.core.exceptions import (
     GenerationError,
     NoRelevantContextError,
@@ -12,15 +12,15 @@ from app.core.exceptions import (
     UnknownChunkingStrategyError,
 )
 from app.core.lifespan import lifespan
-from app.eval.presentation.router import router as eval_router
-from app.rag.evaluation.presentation.router import router as lab_router
+from app.lab_evaluation.presentation.router import router as lab_router
 from app.rag.presentation.router import router as rag_router
+from app.ragas_evaluation.presentation.router import router as eval_router
 
 app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,  # type: ignore
-    allow_origins=ProjectConfig.allowed_origin,
+    allow_origins=get_config().allowed_origin,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
