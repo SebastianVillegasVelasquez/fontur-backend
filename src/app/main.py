@@ -1,5 +1,5 @@
 import structlog
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -28,7 +28,7 @@ app.add_middleware(
 
 
 @app.exception_handler(RagException)
-async def rag_exception_handler(exc: RagException):
+async def rag_exception_handler(_request: Request, exc: RagException):
     logger = structlog.get_logger()
     logger.error("rag_exception", exception_type=type(exc).__name__, detail=str(exc))
 
