@@ -3,6 +3,7 @@ import asyncio
 from llama_index.core import VectorStoreIndex
 from llama_index.core.postprocessor import SentenceTransformerRerank
 from llama_index.core.schema import NodeWithScore
+from llama_index.llms.groq import Groq
 from ragas import experiment
 from ragas.llms import InstructorBaseRagasLLM
 from ragas.metrics.collections import (
@@ -11,10 +12,14 @@ from ragas.metrics.collections import (
     Faithfulness,
 )
 
-# from app.eval.schemas import EvalResult
-from app.eval.presentation.schemas import EvalResult
-from app.rag.domain.services import orchestrate_response
+from app.rag.domain.retrieval import rerank_nodes
+from app.rag.domain.services import (
+    build_synthesizer,
+    get_synthesizer_response,
+    retrieve_documents,
+)
 from app.rag.presentation.schemas import PromptRequest
+from app.ragas_evaluation.presentation.schemas import EvalResult
 
 _llm_semaphore = asyncio.Semaphore(1)
 
@@ -42,6 +47,8 @@ async def evaluate(
     reranker: "SentenceTransformerRerank",
     index: "VectorStoreIndex",
     llm: "InstructorBaseRagasLLM",
+    rag_llm: "Groq",
+    similarity_cutoff: float | None = None,
 ) -> EvalResult:
     """
     Scores a single dataset row against the RAG pipeline.
@@ -55,16 +62,26 @@ async def evaluate(
     :param reranker: A reranker strategy.
     :param row: A single dataset entry with 'query' and 'reference'.
     :param index: VectorStoreIndex
-    :param llm: InstructorBaseRagasLLM
+    :param llm: InstructorBaseRagasLLM used as the RAGAS judge.
+    :param rag_llm: LLM used by the RAG pipeline to synthesize the answer.
+    :param similarity_cutoff: Optional minimum score applied before reranking.
     :return: EvalResult
     """
 
     request = PromptRequest(query=row["query"])
-    answer, context = await orchestrate_response(
-        request=request, index=index, use_streaming=False, reranker=reranker
+    nodes = await retrieve_documents(request=request, index=index)
+    nodes = rerank_nodes(
+        nodes=nodes,
+        query=request.query,
+        reranker=reranker,
+        similarity_cutoff=similarity_cutoff,
+    )
+    synthesizer = await build_synthesizer(llm=rag_llm, use_streaming=False)
+    answer = await get_synthesizer_response(
+        synthesizer, request, nodes, use_streaming=False
     )
 
-    context: list[str] = await _serialize_context(context)
+    context: list[str] = await _serialize_context(nodes)
     answer = str(answer.response)
 
     faithfulness = Faithfulness(llm=llm)

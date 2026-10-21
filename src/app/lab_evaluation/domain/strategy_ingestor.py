@@ -11,8 +11,10 @@ from llama_index.core.node_parser import (
 )
 from llama_index.vector_stores.postgres import PGVectorStore
 
-from app.rag.domain.services import build_vector_store
-from app.rag.evaluation.schemas import StrategyEvaluation
+from app.core.config import get_config
+from app.core.database import build_pgvector_store
+from app.core.models import build_embedding_model
+from app.lab_evaluation.presentation.schemas import StrategyEvaluation
 from app.rag.scripts.ingest import run_ingestion
 
 logger = structlog.get_logger(__name__)
@@ -41,7 +43,7 @@ def build_strategy_table_name(
     Builds the deterministic pgvector table name for a chunking strategy.
 
     Both the ingestion side (this module) and the evaluation side
-    (app.rag.evaluation.services) must call this same function so a
+    (app.lab_evaluation.domain.services) must call this same function so a
     strategy picked at request time always resolves to the table that was
     actually ingested for it.
 
@@ -107,14 +109,19 @@ async def run_strategies_ingest() -> None:
     :return: None
     """
 
+    config = get_config()
+    embedding_model = build_embedding_model(config=config, logger=logger)
+
     async for value in evaluate_chunking_strategies():
         table_name = build_strategy_table_name(
             strategy_name=value.strategy_name,
             chunk_size=value.chunk_size,
             chunk_overlap=value.chunk_overlap,
         )
-        instance: PGVectorStore = await build_vector_store(table_name=table_name)
-        await run_ingestion(transformation=value.strategy, vector_store=instance)
+        instance: PGVectorStore = await build_pgvector_store(
+            config=config, table_name=table_name
+        )
+        await run_ingestion(vector_store=instance, embedding_model=embedding_model)
 
 
 if __name__ == "__main__":
