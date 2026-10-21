@@ -147,7 +147,7 @@ async def evaluate_prompt_with_strategy(
         chunk_overlap=request.chunk_overlap,
     )
 
-    prompt_request = PromptRequest(query=request.query, top_k=request.top_k)
+    prompt_request = PromptRequest(query=request.query)
 
     async for chunk in response_user_query_use_case(
         request=prompt_request,

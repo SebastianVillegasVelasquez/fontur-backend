@@ -7,59 +7,12 @@ from llama_index.core.base.response.schema import RESPONSE_TYPE
 from llama_index.core.postprocessor import SentenceTransformerRerank
 from llama_index.core.response_synthesizers import BaseSynthesizer, ResponseMode
 from llama_index.core.schema import NodeWithScore
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-from llama_index.vector_stores.postgres import PGVectorStore
+from llama_index.llms.groq import Groq
 from starlette.concurrency import iterate_in_threadpool
 
-from app.core.config import ProjectConfig
 from app.rag.presentation.schemas import PromptRequest
 
 logger = structlog.get_logger()
-
-
-async def connect_to_index(
-    embedding_model: HuggingFaceEmbedding, use_async: bool = True
-) -> VectorStoreIndex:
-    """
-    Connect to the vector store and return a VectorStoreIndex instance.
-
-    This will create a connection to the vector store and return a VectorStoreIndex instance,
-    this instance will be used into the StorageContext.
-
-    :return: VectorStoreIndex
-    """
-
-    vector_store: PGVectorStore = await build_vector_store()
-
-    return VectorStoreIndex.from_vector_store(
-        vector_store=vector_store, embed_model=embedding_model, use_async=use_async
-    )
-
-
-async def build_vector_store(table_name: str | None = None) -> PGVectorStore:
-    """
-    Builds a PGVectorStore instance.
-
-    This method will create a PGVectorStore instance using the environment variables,
-    check the config.py file and .env file for the environment variables,
-    if they are not set, or they need to be changed.
-
-    :return: PGVectorStore.
-    """
-    return PGVectorStore.from_params(
-        database=ProjectConfig.PGVECTOR_DATABASE,
-        schema_name=ProjectConfig.PGVECTOR_SCHEMA,
-        host=ProjectConfig.PGVECTOR_HOST,
-        port=ProjectConfig.PGVECTOR_PORT,
-        user=ProjectConfig.PGVECTOR_USER,
-        table_name=ProjectConfig.PGVECTOR_TABLE_NAME
-        if table_name is None
-        else table_name,
-        password=ProjectConfig.PGVECTOR_PASSWORD,
-        debug=bool(ProjectConfig.DEBUG_MODE),
-        embed_dim=384,
-        hybrid_search=True,
-    )
 
 
 async def retrieve_documents(
@@ -84,14 +37,15 @@ async def retrieve_documents(
     return nodes
 
 
-async def build_synthesizer(use_streaming: bool = True) -> BaseSynthesizer:
+async def build_synthesizer(llm: Groq, use_streaming: bool = True) -> BaseSynthesizer:
     """
     Builds a BaseSynthesizer instance.
 
-    This method will create a response synthesizer using the configured LLM,
+    This method will create a response synthesizer using the given LLM,
     the compact response mode, and the QA prompt template, this instance will
     be used to synthesize the final response from the retrieved nodes.
 
+    :param llm: The LLM built once at startup.
     :param use_streaming: Bool
     :return: BaseSynthesizer
     """
@@ -101,7 +55,7 @@ async def build_synthesizer(use_streaming: bool = True) -> BaseSynthesizer:
     from app.rag.domain.prompts import get_prompt_template
 
     synthesizer: BaseSynthesizer = get_response_synthesizer(
-        llm=ProjectConfig.llm_model,
+        llm=llm,
         response_mode=ResponseMode.COMPACT,
         text_qa_template=get_prompt_template(),
         streaming=use_streaming,
@@ -134,12 +88,14 @@ async def get_synthesizer_response(
     return response
 
 
-async def orchestrate_response(
+async def response_user_query_use_case(
     request: PromptRequest,
     index: VectorStoreIndex,
     reranker: SentenceTransformerRerank,
+    llm: Groq,
+    similarity_cutoff: float | None = None,
     use_streaming: bool = True,
-) -> tuple[Any, list[NodeWithScore]] | Any:
+) -> AsyncGenerator[str, None]:
     """
     Orchestrate the retrieval and synthesis of the response.
 
@@ -154,44 +110,29 @@ async def orchestrate_response(
     :param request: PromptRequest
     :param index: VectorStoreIndex
     :param reranker: SentenceTransformerRerank, loaded once at startup.
-    :return: tuple of (synthesized response, retrieved nodes).
+    :param llm: The LLM built once at startup.
+    :param similarity_cutoff: Optional minimum score applied before reranking.
+    :return: AsyncGenerator yielding response chunks as they are synthesized.
     """
 
     from app.rag.domain.retrieval import rerank_nodes
 
     nodes: list[NodeWithScore] = await retrieve_documents(request=request, index=index)
-    nodes = rerank_nodes(nodes=nodes, query=request.query, reranker=reranker)
-    synthesizer: BaseSynthesizer = await build_synthesizer(use_streaming=use_streaming)
+    nodes = rerank_nodes(
+        nodes=nodes,
+        query=request.query,
+        reranker=reranker,
+        similarity_cutoff=similarity_cutoff,
+    )
+    synthesizer: BaseSynthesizer = await build_synthesizer(
+        llm=llm, use_streaming=use_streaming
+    )
     response: Any = await get_synthesizer_response(
         synthesizer, request, nodes, use_streaming=use_streaming
     )
 
-    return response, nodes
-
-
-async def response_user_query(
-    request: PromptRequest,
-    index: VectorStoreIndex,
-    reranker: SentenceTransformerRerank,
-) -> AsyncGenerator[str, None]:
-    """
-    Streams the synthesized response for the user query.
-
-    This method will orchestrate the response and yield each chunk as a
-    PromptResponse, the router will use this generator to stream the
-    response back to the client.
-
-    :param request: PromptRequest
-    :param index: VectorStoreIndex
-    :param reranker: SentenceTransformerRerank, loaded once at startup.
-    :return: AsyncGenerator[str, None]
-    """
-
-    llm_response, _ = await orchestrate_response(
-        request=request, index=index, reranker=reranker
-    )
     try:
-        async for chunk in iterate_in_threadpool(llm_response.response_gen):
+        async for chunk in iterate_in_threadpool(response.response_gen):
             yield chunk
 
     except Exception as e:

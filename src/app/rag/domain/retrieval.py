@@ -9,7 +9,6 @@ from llama_index.core.vector_stores import MetadataFilters
 from llama_index.core.vector_stores.types import VectorStoreQueryMode
 from structlog import get_logger
 
-from app.core.config import ProjectConfig
 from app.core.exceptions import NoRelevantContextError
 
 logger = get_logger()
@@ -83,29 +82,29 @@ def rerank_nodes(
     nodes: list[NodeWithScore],
     query: str,
     reranker: SentenceTransformerRerank,
+    similarity_cutoff: float | None = None,
 ) -> list[NodeWithScore]:
     """
     Narrows the first-stage candidates down with a local semantic pass.
 
     This is the second stage of the cascade: it never queries Postgres or
     an LLM, it only re-scores the text of the nodes already fetched by
-    'retrieve'. If 'ProjectConfig.RERANK_SIMILARITY_CUTOFF' is set, nodes
-    below that score are dropped first; then the cross-encoder reranker
-    reorders and keeps its top 'RERANKER_TOP_N'.
+    'retrieve'. If 'similarity_cutoff' is set, nodes below that score are
+    dropped first; then the cross-encoder reranker reorders and keeps its
+    top 'RERANKER_TOP_N'.
 
     :param nodes: Candidate nodes returned by 'retrieve'.
     :param query: User query, needed to score relevance against each node.
     :param reranker: SentenceTransformerRerank loaded once at startup.
+    :param similarity_cutoff: Optional minimum score applied before reranking.
     :return: list[NodeWithScore], narrowed down.
     :raises NoRelevantContextError: If narrowing removes every candidate.
     """
 
     query_bundle = QueryBundle(query_str=query)
 
-    if ProjectConfig.RERANK_SIMILARITY_CUTOFF is not None:
-        cutoff = SimilarityPostprocessor(
-            similarity_cutoff=ProjectConfig.RERANK_SIMILARITY_CUTOFF
-        )
+    if similarity_cutoff is not None:
+        cutoff = SimilarityPostprocessor(similarity_cutoff=similarity_cutoff)
         nodes = cutoff.postprocess_nodes(nodes, query_bundle=query_bundle)
 
     nodes = reranker.postprocess_nodes(nodes, query_bundle=query_bundle)
