@@ -1,7 +1,6 @@
 from logging.config import fileConfig
 
-import app.eval.domain.models
-import app.rag.evaluation.domain.models
+import app.lab_evaluation.domain.models
 from alembic import context
 
 # this is the Alembic Config object, which provides
@@ -17,7 +16,7 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.BaseORMModel.metadata
-target_metadata = app.eval.domain.models.BaseORMModel.metadata
+target_metadata = app.lab_evaluation.domain.models.BaseORMModel.metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
@@ -83,9 +82,10 @@ def do_run_migrations(connection):
 async def run_async_migrations():
     from sqlalchemy.ext.asyncio import AsyncEngine
 
+    from app.core.config import get_config
     from app.core.database import build_async_engine
 
-    async_engine: AsyncEngine = build_async_engine()
+    async_engine: AsyncEngine = build_async_engine(config=get_config())
 
     async with async_engine.connect() as connection:
         await connection.run_sync(do_run_migrations)
