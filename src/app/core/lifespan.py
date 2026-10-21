@@ -52,6 +52,7 @@ async def lifespan(app: FastAPI):
         duration_seconds=round(duration, 2),
     )
 
+    logger.info("Building the llm model...")
     app.state.llm = build_llm_model(config=app.state.config)
 
     try:
