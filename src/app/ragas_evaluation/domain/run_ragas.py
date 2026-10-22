@@ -12,13 +12,8 @@ from ragas.metrics.collections import (
     Faithfulness,
 )
 
-from app.rag.domain.retrieval import rerank_nodes
-from app.rag.domain.services import (
-    build_synthesizer,
-    get_synthesizer_response,
-    retrieve_documents,
-)
-from app.rag.presentation.schemas import PromptRequest
+from app.rag.domain.retrieval import rerank_nodes, retrieve
+from app.rag.domain.synthesis import build_synthesizer
 from app.ragas_evaluation.presentation.schemas import EvalResult
 
 _llm_semaphore = asyncio.Semaphore(1)
@@ -68,18 +63,15 @@ async def evaluate(
     :return: EvalResult
     """
 
-    request = PromptRequest(query=row["query"])
-    nodes = await retrieve_documents(request=request, index=index)
+    nodes = await retrieve(vector_index=index, query=row["query"])
     nodes = rerank_nodes(
         nodes=nodes,
-        query=request.query,
+        query=row["query"],
         reranker=reranker,
         similarity_cutoff=similarity_cutoff,
     )
-    synthesizer = await build_synthesizer(llm=rag_llm, use_streaming=False)
-    answer = await get_synthesizer_response(
-        synthesizer, request, nodes, use_streaming=False
-    )
+    synthesizer = build_synthesizer(llm=rag_llm, use_streaming=False)
+    answer = synthesizer.synthesize(query=row["query"], nodes=nodes)
 
     context: list[str] = await _serialize_context(nodes)
     answer = str(answer.response)
