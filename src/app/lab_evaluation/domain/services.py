@@ -1,11 +1,11 @@
 from collections.abc import AsyncGenerator, Sequence
+from typing import Any
 
 from llama_index.core import VectorStoreIndex
 from llama_index.core.postprocessor import SentenceTransformerRerank
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-from llama_index.llms.groq import Groq
 from llama_index.vector_stores.postgres import PGVectorStore
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import iterate_in_threadpool
 
 from app.core.config import _ProjectConfig
 from app.core.database import build_pgvector_store
@@ -19,22 +19,23 @@ from app.lab_evaluation.presentation.schemas import (
     EvaluationPromptRequest,
     LabEvaluationCatalog,
 )
-from app.rag.domain.services import response_user_query_use_case
-from app.rag.presentation.schemas import PromptRequest
+from app.rag.domain.retrieval import rerank_nodes, retrieve
+from app.rag.domain.synthesis import build_synthesizer
 
 
 def _ensure_known_strategy(strategy_name: str) -> None:
-    """
-    Validates that 'strategy_name' exists in the 'strategies' mapping.
+    """Validates that 'strategy_name' exists in the 'strategies' mapping.
 
     This mapping is also the source of truth used by the offline ingestion
     job ('strategy_ingestor.get_chunking_strategies'), so a name that is not
     registered there could never have been ingested either.
 
-    :param strategy_name: Key to look up in 'strategies'.
-    :raises UnknownChunkingStrategyError: If 'strategy_name' is not registered.
-    """
+    Args:
+        strategy_name: Key to look up in 'strategies'.
 
+    Raises:
+        UnknownChunkingStrategyError: If 'strategy_name' is not registered.
+    """
     if strategy_name not in strategies:
         raise UnknownChunkingStrategyError(
             f"Unknown chunking strategy '{strategy_name}'. "
@@ -48,8 +49,7 @@ async def build_dynamic_vector_store(
     chunk_size: int | None,
     chunk_overlap: int | None,
 ) -> PGVectorStore:
-    """
-    Builds the 'PGVectorStore' for a specific strategy/parameter combination.
+    """Builds the 'PGVectorStore' for a specific strategy/parameter combination.
 
     This does not create or ingest anything, it only resolves the same
     deterministic table name the ingestion job used
@@ -57,14 +57,18 @@ async def build_dynamic_vector_store(
     combination was never ingested, the table simply won't exist yet and
     reading from it will fail downstream, not here.
 
-    :param config: Project configuration with the database settings.
-    :param strategy_name: Key from the 'strategies' mapping (e.g. 'sentence').
-    :param chunk_size: Chunk size used by the strategy.
-    :param chunk_overlap: Chunk overlap used by the strategy.
-    :return: PGVectorStore pointed at the strategy's table.
-    :raises UnknownChunkingStrategyError: If 'strategy_name' is not registered.
-    """
+    Args:
+        config: Project configuration with the database settings.
+        strategy_name: Key from the 'strategies' mapping (e.g. 'sentence').
+        chunk_size: Chunk size used by the strategy.
+        chunk_overlap: Chunk overlap used by the strategy.
 
+    Returns:
+        PGVectorStore pointed at the strategy's table.
+
+    Raises:
+        UnknownChunkingStrategyError: If 'strategy_name' is not registered.
+    """
     _ensure_known_strategy(strategy_name)
 
     table_name = build_strategy_table_name(
@@ -77,13 +81,12 @@ async def build_dynamic_vector_store(
 
 async def build_dynamic_index(
     config: _ProjectConfig,
-    embedding_model: HuggingFaceEmbedding,
+    embedding_model: Any,
     strategy_name: str,
     chunk_size: int | None,
     chunk_overlap: int | None,
 ) -> VectorStoreIndex:
-    """
-    Builds a 'VectorStoreIndex' for a specific strategy/parameter combination.
+    """Builds a 'VectorStoreIndex' for a specific strategy/parameter combination.
 
     Unlike 'app.core.database.connect_to_index' (built once at startup and
     cached in 'app.state'), this is built fresh on every call, because the
@@ -91,15 +94,19 @@ async def build_dynamic_index(
     It only reads the embeddings already ingested for that combination, it
     never writes to the table.
 
-    :param config: Project configuration with the database settings.
-    :param embedding_model: Embedding model loaded once at startup.
-    :param strategy_name: Key from the 'strategies' mapping (e.g. 'sentence').
-    :param chunk_size: Chunk size used by the strategy.
-    :param chunk_overlap: Chunk overlap used by the strategy.
-    :return: VectorStoreIndex backed by the strategy's existing table.
-    :raises UnknownChunkingStrategyError: If 'strategy_name' is not registered.
-    """
+    Args:
+        config: Project configuration with the database settings.
+        embedding_model: Embedding model loaded once at startup.
+        strategy_name: Key from the 'strategies' mapping (e.g. 'sentence').
+        chunk_size: Chunk size used by the strategy.
+        chunk_overlap: Chunk overlap used by the strategy.
 
+    Returns:
+        VectorStoreIndex backed by the strategy's existing table.
+
+    Raises:
+        UnknownChunkingStrategyError: If 'strategy_name' is not registered.
+    """
     vector_store: PGVectorStore = await build_dynamic_vector_store(
         config=config,
         strategy_name=strategy_name,
@@ -115,30 +122,33 @@ async def build_dynamic_index(
 
 
 async def evaluate_prompt_with_strategy(
-    request: EvaluationPromptRequest,
+    request: "EvaluationPromptRequest",
     reranker: SentenceTransformerRerank,
-    llm: Groq,
-    embedding_model: HuggingFaceEmbedding,
+    llm: Any,
+    embedding_model: Any,
     config: _ProjectConfig,
 ) -> AsyncGenerator[str, None]:
+    """Streams the RAG response for 'request.query' using the requested chunking strategy.
+
+    Uses the requested chunking strategy's own pgvector table instead of the
+    app's default index. Mirrors the default RAG pipeline (retrieval +
+    synthesis + streaming); the only difference is where the 'VectorStoreIndex'
+    comes from.
+
+    Args:
+        request: EvaluationPromptRequest with the query and the chunking
+            strategy/parameters to test.
+        reranker: SentenceTransformerRerank, loaded once at startup.
+        llm: The LLM built once at startup.
+        embedding_model: Embedding model loaded once at startup.
+        config: Project configuration.
+
+    Yields:
+        Response chunks as they are synthesized.
+
+    Raises:
+        UnknownChunkingStrategyError: If 'request.strategy_name' is not registered.
     """
-    Streams the RAG response for 'request.query' using the requested
-    chunking strategy's own pgvector table instead of the app's default index.
-
-    This mirrors 'app.rag.domain.services.response_user_query_use_case' end
-    to end (retrieval + synthesis + streaming); the only difference is where
-    the 'VectorStoreIndex' comes from.
-
-    :param request: EvaluationPromptRequest with the query and the chunking
-        strategy/parameters to test.
-    :param reranker: SentenceTransformerRerank, loaded once at startup.
-    :param llm: The LLM built once at startup.
-    :param embedding_model: Embedding model loaded once at startup.
-    :param config: Project configuration.
-    :return: AsyncGenerator yielding response chunks as they are synthesized.
-    :raises UnknownChunkingStrategyError: If 'request.strategy_name' is not registered.
-    """
-
     index: VectorStoreIndex = await build_dynamic_index(
         config=config,
         embedding_model=embedding_model,
@@ -147,26 +157,29 @@ async def evaluate_prompt_with_strategy(
         chunk_overlap=request.chunk_overlap,
     )
 
-    prompt_request = PromptRequest(query=request.query)
-
-    async for chunk in response_user_query_use_case(
-        request=prompt_request,
-        index=index,
+    nodes = await retrieve(vector_index=index, query=request.query)
+    nodes = rerank_nodes(
+        nodes=nodes,
+        query=request.query,
         reranker=reranker,
-        llm=llm,
         similarity_cutoff=config.RERANK_SIMILARITY_CUTOFF,
-    ):
+    )
+    synthesizer = build_synthesizer(llm=llm)
+    response = synthesizer.synthesize(query=request.query, nodes=nodes)
+
+    async for chunk in iterate_in_threadpool(response.response_gen):
         yield chunk
 
 
 async def get_catalog_from_db(session: AsyncSession) -> list[LabEvaluationCatalog]:
-    """
-    Return the catalog lab to test the RAG.
+    """Return the catalog lab to test the RAG.
 
-    :param session: AsyncSession
-    :return: list[EvaluationCatalog]
-    """
+    Args:
+        session: AsyncSession for database operations.
 
+    Returns:
+        List of evaluation catalog entries from the database.
+    """
     from sqlalchemy import select
 
     query = select(EvaluationCatalog)
@@ -179,7 +192,12 @@ async def get_catalog_from_db(session: AsyncSession) -> list[LabEvaluationCatalo
 def _map_to_lab_catalog(
     data: list[EvaluationCatalog],
 ) -> list[LabEvaluationCatalog]:
-    # def _to_dict(obj: EvaluationCatalog) -> dict:
-    #     return {c.key: getattr(obj, c.key) for c in obj.__table__.columns}
+    """Maps ORM models to the API schema.
 
+    Args:
+        data: List of EvaluationCatalog ORM models.
+
+    Returns:
+        List of LabEvaluationCatalog schema models.
+    """
     return [LabEvaluationCatalog.model_validate(row) for row in data]
