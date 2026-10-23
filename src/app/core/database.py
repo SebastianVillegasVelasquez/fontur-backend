@@ -23,7 +23,9 @@ def build_async_engine(config: _ProjectConfig) -> AsyncEngine:
 
 
 async def connect_to_index(
-    config, embedding_model: HuggingFaceEmbedding, use_async: bool = True
+    embedding_model: HuggingFaceEmbedding,
+    use_async: bool = True,
+    table_name: str | None = None,
 ) -> VectorStoreIndex:
     """
     Connect to the vector store and return a VectorStoreIndex instance.
@@ -34,15 +36,17 @@ async def connect_to_index(
     :return: VectorStoreIndex
     """
 
-    vector_store: PGVectorStore = await build_pgvector_store(config=config)
+    vector_store: PGVectorStore = await build_pgvector_store(table_name=table_name)
 
     return VectorStoreIndex.from_vector_store(
-        vector_store=vector_store, embed_model=embedding_model, use_async=use_async
+        vector_store=vector_store,
+        embed_model=embedding_model,
+        use_async=use_async,
     )
 
 
 async def build_pgvector_store(
-    config: _ProjectConfig, table_name: str | None = None
+    config: _ProjectConfig | None = None, table_name: str | None = None
 ) -> PGVectorStore:
     """
     Builds a PGVectorStore instance.
@@ -53,6 +57,10 @@ async def build_pgvector_store(
 
     :return: PGVectorStore.
     """
+    if config is None:
+        from app.core.config import get_config
+
+        config = get_config()
     return PGVectorStore.from_params(
         database=config.PGVECTOR_DATABASE,
         schema_name=config.PGVECTOR_SCHEMA,
