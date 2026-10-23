@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,10 +40,11 @@ async def test_chunk_strategies(
     return StreamingResponse(content=chunks, media_type="text/plain")
 
 
-@router.get(
+@router.post(
     path="/ingest/strategies",
-    status_code=200,
+    status_code=202,
     summary="Ingest the available strategies",
 )
-async def ingest_strategies():
-    await run_strategies_ingest()
+async def ingest_strategies(background: BackgroundTasks):
+    background.add_task(run_strategies_ingest)
+    return {"status": "started"}
