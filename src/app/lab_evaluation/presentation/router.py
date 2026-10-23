@@ -1,15 +1,49 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_async_session
+from app.lab_evaluation.domain.services import get_catalog_from_db
+from app.lab_evaluation.domain.strategy_ingestor import run_strategies_ingest
+from app.lab_evaluation.presentation.dependencies import get_lab_answer_query
+from app.lab_evaluation.presentation.schemas import EvaluationPromptRequest
+from app.lab_evaluation.use_cases.lab_answer_query import (
+    LabAnswerQuery,
+    LabAnswerQueryInput,
+)
 
 router = APIRouter(prefix="/lab")
 
 
 @router.get("/catalog", status_code=200)
 async def get_catalog(session: Annotated[AsyncSession, Depends(get_async_session)]):
-    from app.lab_evaluation.domain.services import get_catalog_from_db
-
     return await get_catalog_from_db(session=session)
+
+
+@router.post(
+    "/evaluation", status_code=200, summary="Test different chunking strategies"
+)
+async def test_chunk_strategies(
+    request: EvaluationPromptRequest,
+    use_case: Annotated[LabAnswerQuery, Depends(get_lab_answer_query)],
+):
+    chunks = await use_case.execute(
+        LabAnswerQueryInput(
+            query=request.query,
+            strategy_name=request.strategy_name,
+            chunk_size=request.chunk_size,
+            chunk_overlap=request.chunk_overlap,
+        )
+    )
+    return StreamingResponse(content=chunks, media_type="text/plain")
+
+
+@router.get(
+    path="/ingest/strategies",
+    status_code=200,
+    summary="Ingest the available strategies",
+)
+async def ingest_strategies():
+    await run_strategies_ingest()
