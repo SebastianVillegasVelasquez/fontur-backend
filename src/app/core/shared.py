@@ -1,4 +1,7 @@
+import abc
 import uuid
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from sqlalchemy import UUID, DateTime
@@ -25,3 +28,21 @@ class BaseORMModel(DeclarativeBase):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), onupdate=lambda: datetime.now(UTC), nullable=True
     )
+
+
+@dataclass(frozen=True, slots=True)
+class AnswerQueryInput:
+    """Per-request data every answer-query use case needs."""
+
+    query: str
+
+
+class BaseAnswerQuery[InputT: AnswerQueryInput](abc.ABC):
+    """Contract for use cases that stream an answer for a user query.
+
+    Each implementation declares its own input type, so per-request data is
+    typed instead of travelling through **kwargs.
+    """
+
+    @abc.abstractmethod
+    async def execute(self, data: InputT) -> AsyncIterator[str]: ...
