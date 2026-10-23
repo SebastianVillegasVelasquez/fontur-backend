@@ -55,20 +55,12 @@ async def lifespan(app: FastAPI):
     logger.info("Building the llm model...")
     app.state.llm = build_llm_model(config=app.state.config)
 
-    try:
-        app.state.vector_index = await connect_to_index(
-            config=app.state.config,
-            embedding_model=app.state.embedding_model,
-            use_async=True,
-        )
-    except Exception as e:
-        logger.error("vector_index_load_failed", error=str(e))
+    app.state.vector_index = await connect_to_index(
+        embedding_model=app.state.embedding_model,
+        use_async=True,
+    )
 
-    try:
-        app.state.async_engine = build_async_engine(config=app.state.config)
-
-    except ConnectionError as e:
-        logger.error("Postgresql connection failed", error=str(e))
+    app.state.async_engine = build_async_engine(config=app.state.config)
 
     await seed_evaluation_catalog(engine=app.state.async_engine)
 
