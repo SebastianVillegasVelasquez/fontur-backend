@@ -1,4 +1,5 @@
 import asyncio
+from typing import Any
 
 from llama_index.core import VectorStoreIndex
 from llama_index.core.postprocessor import SentenceTransformerRerank
@@ -71,7 +72,7 @@ async def evaluate(
         similarity_cutoff=similarity_cutoff,
     )
     synthesizer = build_synthesizer(llm=rag_llm, use_streaming=False)
-    answer = synthesizer.synthesize(query=row["query"], nodes=nodes)
+    answer: Any = synthesizer.synthesize(query=row["query"], nodes=nodes)
 
     context: list[str] = await _serialize_context(nodes)
     answer = str(answer.response)
