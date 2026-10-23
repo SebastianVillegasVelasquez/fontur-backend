@@ -1,6 +1,7 @@
 import asyncio
 
 from llama_index.core import Document, StorageContext, VectorStoreIndex
+from llama_index.core.schema import TransformComponent
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.vector_stores.postgres import PGVectorStore
 
@@ -9,7 +10,9 @@ from app.core.utils import DATA_DIR
 
 # TODO: This function needs document transformations
 async def run_ingestion(
-    vector_store: PGVectorStore, embedding_model: HuggingFaceEmbedding
+    vector_store: PGVectorStore,
+    embedding_model: HuggingFaceEmbedding,
+    transformations: list[TransformComponent] | None = None,
 ) -> None:
     """
     Runs the ingestion pipeline.
@@ -18,6 +21,8 @@ async def run_ingestion(
 
     :param vector_store: PGVectorStore
     :param embedding_model: Embedding model used to vectorize the documents.
+    :param transformations: Optional node parsers (e.g. a chunking strategy);
+        None keeps LlamaIndex's default splitter.
     :return: None
     """
 
@@ -30,6 +35,7 @@ async def run_ingestion(
         documents,
         storage_context=storage_context,
         embed_model=embedding_model,
+        transformations=transformations,
         show_progress=True,
     )
 
