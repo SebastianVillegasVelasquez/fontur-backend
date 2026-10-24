@@ -1,12 +1,11 @@
-import asyncio
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 
 import structlog
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.vector_stores.postgres import PGVectorStore
 
 from app.core.config import get_config
 from app.core.database import build_pgvector_store
-from app.core.models import build_embedding_model
 from app.lab_evaluation.domain.strategies import (
     build_strategy_table_name,
     parameterless_strategies,
@@ -55,35 +54,37 @@ async def evaluate_chunking_strategies() -> AsyncGenerator[StrategyEvaluation, N
             )
 
 
-async def run_strategies_ingest() -> None:
-    """
-    Ingests the documents once per strategy/parameter combination.
+def build_run_ingestion(embedding_model: HuggingFaceEmbedding) -> Callable:
+    async def run_strategies_ingest() -> None:
+        """
+        Ingests the documents once per strategy/parameter combination.
 
-    Offline, one-time job: each combination is ingested into its own
-    deterministic table (see 'build_strategy_table_name') using its node
-    parser as the chunking transformation.
+        Offline, one-time job: each combination is ingested into its own
+        deterministic table (see 'build_strategy_table_name') using its node
+        parser as the chunking transformation.
 
-    :return: None
-    """
+        :return: None
+        """
 
-    config = get_config()
-    embedding_model = build_embedding_model(config=config, logger=logger)
+        config = get_config()
 
-    async for value in evaluate_chunking_strategies():
-        table_name = build_strategy_table_name(
-            strategy_name=value.strategy_name,
-            chunk_size=value.chunk_size,
-            chunk_overlap=value.chunk_overlap,
-        )
-        instance: PGVectorStore = await build_pgvector_store(
-            config=config, table_name=table_name
-        )
-        await run_ingestion(
-            vector_store=instance,
-            embedding_model=embedding_model,
-            transformations=[value.strategy],
-        )
+        async for value in evaluate_chunking_strategies():
+            table_name = build_strategy_table_name(
+                strategy_name=value.strategy_name,
+                chunk_size=value.chunk_size,
+                chunk_overlap=value.chunk_overlap,
+            )
+            instance: PGVectorStore = await build_pgvector_store(
+                config=config, table_name=table_name
+            )
+            await run_ingestion(
+                vector_store=instance,
+                embedding_model=embedding_model,
+                transformations=[value.strategy],
+            )
+
+    return run_strategies_ingest
 
 
-if __name__ == "__main__":
-    asyncio.run(run_strategies_ingest())
+# if __name__ == "__main__":
+#     asyncio.run(run_strategies_ingest())
