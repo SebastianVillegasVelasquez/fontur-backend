@@ -1,0 +1,102 @@
+import asyncio
+import uuid
+from collections.abc import Iterator
+
+import structlog
+from sentence_transformers import SentenceTransformer
+from uuid6 import uuid7
+
+from app.core.exceptions import IngestionAlreadyRunningError
+from app.rag.domain.ingestion import stream_embedded_batches
+from app.rag.domain.models import DocumentChunk, IngestionSummary
+from app.rag.domain.ports import AbstractDocumentRepository
+from app.rag.use_cases.streaming_read_markdown_files import (
+    StreamingReadMarkdownFilesUseCase,
+)
+
+logger = structlog.get_logger()
+
+
+def _next_batch(batches: Iterator[list[DocumentChunk]]) -> list[DocumentChunk] | None:
+    """Advances the batch generator one step.
+
+    Typed wrapper around 'next' so the result keeps its type through
+    'asyncio.to_thread'.
+
+    Args:
+        batches: Generator of embedded batches.
+
+    Returns:
+        The next batch, or None once the generator is exhausted.
+    """
+    return next(batches, None)
+
+
+class StreamingIngestPipeline:
+    """Reads, chunks, embeds and persists documents batch by batch.
+
+    The CPU-bound stages (reading, splitting and embedding) run in a worker
+    thread so the event loop stays responsive, while persistence stays
+    asynchronous. The whole run is a single transaction guarded by a lock,
+    and writes are upserts, so running it again never duplicates data.
+
+    Attributes:
+        embedding_model: Model used to embed the chunks.
+        streaming_read_files_use_case: Source of the raw documents.
+        repository: Destination of the embedded chunks.
+    """
+
+    _BATCH_SIZE = 32
+
+    def __init__(
+        self,
+        embedding_model: SentenceTransformer,
+        streaming_read_markdown_use_case: StreamingReadMarkdownFilesUseCase,
+        repository: AbstractDocumentRepository,
+    ):
+        self.embedding_model = embedding_model
+        self.streaming_read_files_use_case = streaming_read_markdown_use_case
+        self.repository = repository
+
+    async def execute(self) -> IngestionSummary:
+        """Runs the full ingestion.
+
+        Returns:
+            Counts of the documents and chunks written.
+
+        Raises:
+            IngestionAlreadyRunningError: If another ingestion holds the lock.
+        """
+        if not await self.repository.try_acquire_ingestion_lock():
+            raise IngestionAlreadyRunningError("An ingestion is already running")
+
+        ingestion_id: uuid.UUID = uuid7()
+        batches = stream_embedded_batches(
+            raw_docs=self.streaming_read_files_use_case.execute(),
+            batch_size=self._BATCH_SIZE,
+            embedding_model=self.embedding_model,
+        )
+
+        document_ids: set[str] = set()
+        chunk_count = 0
+
+        # Each next() runs the generator body (read, split, embed) in a thread;
+        # None marks the end of the stream and avoids StopIteration in a coroutine.
+        while (batch := await asyncio.to_thread(_next_batch, batches)) is not None:
+            await self.repository.upsert_batch(batch, ingestion_id=ingestion_id)
+            document_ids.update(chunk.metadata["document_id"] for chunk in batch)
+            chunk_count += len(batch)
+            logger.info("batch_persisted", chunks=len(batch), total=chunk_count)
+
+        removed = await self.repository.delete_stale_chunks(
+            document_ids, ingestion_id=ingestion_id
+        )
+        await self.repository.commit()
+
+        logger.info(
+            "ingestion_finished",
+            documents=len(document_ids),
+            chunks=chunk_count,
+            stale_chunks_removed=removed,
+        )
+        return IngestionSummary(documents=len(document_ids), chunks=chunk_count)

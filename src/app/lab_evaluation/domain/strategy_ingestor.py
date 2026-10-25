@@ -1,8 +1,9 @@
 from collections.abc import AsyncGenerator, Callable
 
 import structlog
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+from app.rag.scripts.ingest import run_ingestion
 from llama_index.vector_stores.postgres import PGVectorStore
+from sentence_transformers import SentenceTransformer
 
 from app.core.config import get_config
 from app.core.database import build_pgvector_store
@@ -13,7 +14,6 @@ from app.lab_evaluation.domain.strategies import (
     strategies,
 )
 from app.lab_evaluation.presentation.schemas import StrategyEvaluation
-from app.rag.scripts.ingest import run_ingestion
 
 logger = structlog.get_logger(__name__)
 
@@ -54,7 +54,7 @@ async def evaluate_chunking_strategies() -> AsyncGenerator[StrategyEvaluation, N
             )
 
 
-def build_run_ingestion(embedding_model: HuggingFaceEmbedding) -> Callable:
+def build_run_ingestion(embedding_model: SentenceTransformer) -> Callable:
     async def run_strategies_ingest() -> None:
         """
         Ingests the documents once per strategy/parameter combination.
