@@ -41,12 +41,6 @@ class _ProjectConfig(BaseSettings):
     PGVECTOR_TABLE_NAME: str
     PGVECTOR_SCHEMA: str
 
-    @staticmethod
-    def basic_text_splitter(chunk_size: int, chunk_overlap: int) -> object:
-        from llama_index.core.node_parser import SentenceSplitter
-
-        return SentenceSplitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
-
     @cached_property
     def allowed_origin(self) -> str | list[str]:
         if self.ENVIRONMENT == "dev":

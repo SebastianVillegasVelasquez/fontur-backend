@@ -1,70 +1,67 @@
 from collections.abc import AsyncGenerator
+from typing import Annotated
 
-from fastapi import Request
-from llama_index.core import VectorStoreIndex
-from llama_index.core.postprocessor import SentenceTransformerRerank
-from llama_index.llms.groq import Groq
+from fastapi import Depends, Request
+from groq import AsyncGroq
+from sentence_transformers import CrossEncoder
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import _ProjectConfig
 from app.core.shared import BaseORMModel
+from app.rag.adapters.pgvector_adapter import PGVectorDocumentRepository
 from app.rag.adapters.sqlalchemy_adapter import SQLAlchemyRepository
 
 
 def get_project_config(request: Request) -> _ProjectConfig:
-    """
-    Returns the project configuration from the application state.
+    """Returns the project configuration from the application state.
 
-    :param request: A FastAPI request object.
-    :return: _ProjectConfig
+    Args:
+        request: Current FastAPI request.
+
+    Returns:
+        The configuration loaded at startup.
     """
     return request.app.state.config
 
 
-def get_llm(request: Request) -> Groq:
-    """
-    Returns the LLM built once at startup from the application state.
+def get_llm(request: Request) -> AsyncGroq:
+    """Returns the LLM client built once at startup.
 
-    :param request: A FastAPI request object.
-    :return: Groq
+    Args:
+        request: Current FastAPI request.
+
+    Returns:
+        The shared Groq client.
     """
     return request.app.state.llm
 
 
-def get_vector_index(request: Request) -> VectorStoreIndex:
-    """
-    Returns a vector store index from the application state.
+def get_reranker(request: Request) -> CrossEncoder:
+    """Returns the reranker loaded once at startup.
 
-    This function acts like a dependency injection for the vector store index.
+    Loading the cross-encoder has a real cost, so it is loaded once in the
+    lifespan and reused across requests instead of being rebuilt per call.
 
-    :param request: A FastAPI request object.
-    :return: VectorStoreIndex
-    """
-    return request.app.state.vector_index
+    Args:
+        request: Current FastAPI request.
 
-
-def get_reranker(request: Request) -> SentenceTransformerRerank:
-    """
-    Returns the reranker loaded once at startup from the application state.
-
-    Same reasoning as 'get_vector_index': loading the cross-encoder model
-    has a real cost, so it's loaded once in the lifespan and reused across
-    requests instead of being rebuilt per call.
-
-    :param request: A FastAPI request object.
-    :return: SentenceTransformerRerank
+    Returns:
+        The shared cross-encoder.
     """
     return request.app.state.reranker
 
 
-async def get_async_session(request: Request) -> AsyncGenerator[AsyncSession, None]:
-    """
-    Returns an asynchronous database session from the application state.
+async def get_async_session(request: Request) -> AsyncGenerator[AsyncSession]:
+    """Provides a database session for the duration of a request.
 
-    This function acts like a dependency injection for the async database session.
+    The session is rolled back if the request fails. Nothing is committed
+    automatically; callers decide when to commit.
 
-    :param request: A FastAPI request object.
-    :return: AsyncSession
+    Args:
+        request: Current FastAPI request.
+
+    Yields:
+        An asynchronous session bound to the application engine.
     """
     import structlog
 
@@ -81,17 +78,30 @@ async def get_async_session(request: Request) -> AsyncGenerator[AsyncSession, No
             raise
 
 
-async def build_repository[T: BaseORMModel](
+def build_repository[T: BaseORMModel](
     session: AsyncSession, model: type[T]
 ) -> SQLAlchemyRepository[T]:
-    """
-    Builds a repository for the given model.
+    """Builds a generic repository for an ORM model.
 
-    This method will create a SQLAlchemyRepository for the specified model
-    using the provided async session.
+    Args:
+        session: Database session used by the repository.
+        model: ORM model class the repository manages.
 
-    :param session: AsyncSession for database operations.
-    :param model: The ORM model class for which to create the repository.
-    :return: An instance of SQLAlchemyRepository for the specified model.
+    Returns:
+        A repository bound to the given session and model.
     """
     return SQLAlchemyRepository(session=session, model=model)
+
+
+def get_pgvector_repository(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> PGVectorDocumentRepository:
+    """Builds the chunk repository on top of the request session.
+
+    Args:
+        session: Database session of the current request.
+
+    Returns:
+        A pgvector-backed document repository.
+    """
+    return PGVectorDocumentRepository(session=session)

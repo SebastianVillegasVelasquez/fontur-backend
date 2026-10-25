@@ -2,9 +2,9 @@ from typing import Annotated
 
 from fastapi import Depends
 from fastapi.routing import APIRouter
+from groq import AsyncGroq
 from llama_index.core import VectorStoreIndex
-from llama_index.core.postprocessor import SentenceTransformerRerank
-from llama_index.llms.groq import Groq
+from sentence_transformers import CrossEncoder
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import _ProjectConfig
@@ -25,8 +25,8 @@ async def start_evaluation(
     index: Annotated[VectorStoreIndex, Depends(get_vector_index)],
     session: Annotated[AsyncSession, Depends(get_async_session)],
     config: Annotated[_ProjectConfig, Depends(get_project_config)],
-    reranker: Annotated[SentenceTransformerRerank, Depends(get_reranker)],
-    rag_llm: Annotated[Groq, Depends(get_llm)],
+    reranker: Annotated[CrossEncoder, Depends(get_reranker)],
+    rag_llm: Annotated[AsyncGroq, Depends(get_llm)],
 ):
     return await run_evaluation(
         index=index,

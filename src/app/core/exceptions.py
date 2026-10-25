@@ -16,3 +16,15 @@ class GenerationError(RagException):
 
 class UnknownChunkingStrategyError(RagException):
     """Requested chunking strategy name is not in the 'strategies' mapping"""
+
+
+class IngestionException(Exception):
+    """Base class for ingestion components"""
+
+
+class DirectoryNotExists(IngestionException):
+    """Directory does not exist during the loop"""
+
+
+class IngestionAlreadyRunningError(IngestionException):
+    """Another ingestion run currently holds the ingestion lock"""
