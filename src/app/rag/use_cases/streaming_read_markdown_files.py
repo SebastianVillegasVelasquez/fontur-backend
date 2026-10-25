@@ -5,7 +5,7 @@ from app.core.exceptions import DirectoryNotExists
 from app.rag.domain.models import RawDocument
 
 
-class ReadMarkdownFilesUseCase:
+class StreamingReadMarkdownFilesUseCase:
     """Use case for reading and extracting markdown files from a directory.
 
     This class recursively discovers all markdown files (.md) in a specified
@@ -36,12 +36,12 @@ class ReadMarkdownFilesUseCase:
         Files that cannot be decoded as UTF-8 are skipped.
 
         Yields:
-            RawDocument: Document objects containing file content and metadata
-                with the following fields:
-                - document_id: File stem (name without extension)
+            RawDocument: Document objects with the following fields:
                 - file_path: Full path to the file
-                - content: File content as string
-                - metadata: Dict with file_name and extension
+                - content: Cleaned file content as string
+                - metadata: Dict with 'file_name' and 'document_id', the
+                  path relative to the base directory in POSIX form, which
+                  is unique and stable across ingestion runs
         """
         for file_path in self.base_dir.rglob("*.md"):
             try:
@@ -49,12 +49,11 @@ class ReadMarkdownFilesUseCase:
                 clean_text: str = self._clean_unicode_text(content)
 
                 yield RawDocument(
-                    document_id=file_path.stem,
                     file_path=str(file_path),
                     content=clean_text,
                     metadata={
                         "file_name": file_path.name,
-                        "extension": file_path.suffix,
+                        "document_id": file_path.relative_to(self.base_dir).as_posix(),
                     },
                 )
             except UnicodeDecodeError:
