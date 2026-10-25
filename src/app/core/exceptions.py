@@ -23,4 +23,8 @@ class IngestionException(Exception):
 
 
 class DirectoryNotExists(IngestionException):
-    """Directory nos exist during the loop"""
+    """Directory does not exist during the loop"""
+
+
+class IngestionAlreadyRunningError(IngestionException):
+    """Another ingestion run currently holds the ingestion lock"""
