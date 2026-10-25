@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends
 from fastapi.responses import StreamingResponse
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+from sentence_transformers import SentenceTransformer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_async_session
@@ -51,7 +51,7 @@ async def test_chunk_strategies(
 )
 async def ingest_strategies(
     background: BackgroundTasks,
-    embedding_model: Annotated[HuggingFaceEmbedding, build_embedding_model],
+    embedding_model: Annotated[SentenceTransformer, build_embedding_model],
 ):
     background.add_task(build_run_ingestion(embedding_model=embedding_model))
     return {"status": "started"}
