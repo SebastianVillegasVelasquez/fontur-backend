@@ -1,9 +1,8 @@
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
-from llama_index.core.postprocessor import SentenceTransformerRerank
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-from llama_index.llms.groq import Groq
+from groq import AsyncGroq
+from sentence_transformers import CrossEncoder, SentenceTransformer
 
 from app.core.database import connect_to_index
 from app.core.shared import AnswerQueryInput, BaseAnswerQuery
@@ -16,6 +15,14 @@ from app.rag.domain.pipeline import stream_answer
 
 @dataclass(frozen=True, slots=True)
 class LabAnswerQueryInput(AnswerQueryInput):
+    """Query input that also selects the chunking strategy table to search.
+
+    Attributes:
+        strategy_name: Registered chunking strategy name.
+        chunk_size: Chunk size used by the strategy, if it has one.
+        chunk_overlap: Chunk overlap used by the strategy, if it has one.
+    """
+
     strategy_name: str
     chunk_size: int | None
     chunk_overlap: int | None
@@ -26,18 +33,28 @@ class LabAnswerQuery(BaseAnswerQuery[LabAnswerQueryInput]):
 
     def __init__(
         self,
-        embedding_model: HuggingFaceEmbedding,
-        reranker: SentenceTransformerRerank,
-        llm: Groq,
+        embedding_model: SentenceTransformer,
+        reranker: CrossEncoder,
+        llm: AsyncGroq,
+        llm_model: str,
+        top_n: int = 3,
         similarity_cutoff: float | None = None,
     ) -> None:
         self.embedding_model = embedding_model
         self.reranker = reranker
         self.llm = llm
+        self.llm_model = llm_model
+        self.top_n = top_n
         self.similarity_cutoff = similarity_cutoff
 
     async def execute(self, data: LabAnswerQueryInput) -> AsyncIterator[str]:
         """Streams the RAG answer using the requested strategy's own table.
+
+        Args:
+            data: Query plus the strategy parameters that select the table.
+
+        Returns:
+            An async iterator of answer text chunks.
 
         Raises:
             UnknownChunkingStrategyError: If the strategy is not registered.
@@ -59,5 +76,7 @@ class LabAnswerQuery(BaseAnswerQuery[LabAnswerQueryInput]):
             query=data.query,
             reranker=self.reranker,
             llm=self.llm,
+            llm_model=self.llm_model,
+            top_n=self.top_n,
             similarity_cutoff=self.similarity_cutoff,
         )
