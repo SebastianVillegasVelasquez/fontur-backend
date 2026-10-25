@@ -1,26 +1,38 @@
 from collections.abc import AsyncIterator
-from typing import Any
 
+from groq import AsyncGroq
 from llama_index.core import VectorStoreIndex
-from llama_index.core.postprocessor import SentenceTransformerRerank
-from llama_index.llms.groq import Groq
-from starlette.concurrency import iterate_in_threadpool
+from sentence_transformers import CrossEncoder
 
 from app.rag.domain.retrieval import rerank_nodes, retrieve
-from app.rag.domain.synthesis import build_synthesizer
+from app.rag.domain.synthesis import stream_synthesis
 
 
 async def stream_answer(
     index: VectorStoreIndex,
     query: str,
-    reranker: SentenceTransformerRerank,
-    llm: Groq,
+    reranker: CrossEncoder,
+    llm: AsyncGroq,
+    llm_model: str,
+    top_n: int = 3,
     similarity_cutoff: float | None = None,
 ) -> AsyncIterator[str]:
     """Retrieves, reranks and starts synthesizing the answer for a query.
 
     Retrieval and reranking finish before this returns, so their errors
     surface before the HTTP response starts. Only the answer chunks are lazy.
+
+    Args:
+        index: Vector index to retrieve candidates from.
+        query: User query.
+        reranker: Cross-encoder loaded once at startup.
+        llm: Groq client built once at startup.
+        llm_model: Groq model name used for the completion.
+        top_n: Number of nodes kept after reranking.
+        similarity_cutoff: Optional minimum score applied before reranking.
+
+    Returns:
+        An async iterator of answer text chunks.
 
     Raises:
         NoRelevantContextError: If retrieval or reranking leaves no nodes.
@@ -30,7 +42,7 @@ async def stream_answer(
         nodes=nodes,
         query=query,
         reranker=reranker,
+        top_n=top_n,
         similarity_cutoff=similarity_cutoff,
     )
-    response: Any = build_synthesizer(llm=llm).synthesize(query=query, nodes=nodes)
-    return iterate_in_threadpool(response.response_gen)
+    return await stream_synthesis(llm=llm, model=llm_model, query=query, nodes=nodes)
