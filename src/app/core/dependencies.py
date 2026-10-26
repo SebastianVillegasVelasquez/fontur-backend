@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 from groq import AsyncGroq
 from sentence_transformers import CrossEncoder, SentenceTransformer
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.core.config import _ProjectConfig
 from app.core.shared import BaseORMModel
@@ -49,6 +49,18 @@ def get_reranker(request: Request) -> CrossEncoder:
         The shared cross-encoder.
     """
     return request.app.state.reranker
+
+
+def get_async_engine(request: Request) -> AsyncEngine:
+    """Returns the database engine built once at startup.
+
+    Args:
+        request: Current FastAPI request.
+
+    Returns:
+        The shared async engine.
+    """
+    return request.app.state.async_engine
 
 
 def get_embedding_model(request: Request) -> SentenceTransformer:
