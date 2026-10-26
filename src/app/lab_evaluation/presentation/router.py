@@ -36,12 +36,13 @@ async def test_chunk_strategies(
     request: EvaluationPromptRequest,
     use_case: Annotated[LabAnswerQuery, Depends(get_lab_answer_query)],
 ):
-    chunks = await use_case.execute(
+    chunks = use_case.execute(
         LabAnswerQueryInput(
             query=request.query,
             strategy_name=request.strategy_name,
             chunk_size=request.chunk_size,
             chunk_overlap=request.chunk_overlap,
+            top_k=request.top_k,
         )
     )
     return StreamingResponse(content=chunks, media_type="text/plain")
