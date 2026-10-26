@@ -1,8 +1,6 @@
 import asyncio
 
 from groq import AsyncGroq
-from llama_index.core import VectorStoreIndex
-from llama_index.core.schema import NodeWithScore
 from ragas import experiment
 from ragas.llms import InstructorBaseRagasLLM
 from ragas.metrics.collections import (
@@ -10,13 +8,17 @@ from ragas.metrics.collections import (
     ContextRecall,
     Faithfulness,
 )
-from sentence_transformers import CrossEncoder
+from sentence_transformers import CrossEncoder, SentenceTransformer
 
-from app.rag.domain.retrieval import rerank_nodes, retrieve
+from app.rag.domain.embedding import embed_query
+from app.rag.domain.ports import AbstractDocumentRepository
+from app.rag.domain.retriever import rerank_chunks, search_top_k_embeddings
 from app.rag.domain.synthesis import generate_answer
 from app.ragas_evaluation.presentation.schemas import EvalResult
 
 _llm_semaphore = asyncio.Semaphore(1)
+# An AsyncSession cannot run concurrent statements, and rows run concurrently.
+_retrieval_lock = asyncio.Lock()
 
 
 async def _scored_call(scorer, **kwargs):
@@ -41,10 +43,12 @@ async def _scored_call(scorer, **kwargs):
 async def evaluate(
     row,
     reranker: "CrossEncoder",
-    index: "VectorStoreIndex",
+    embedding_model: "SentenceTransformer",
+    repository: "AbstractDocumentRepository",
     llm: "InstructorBaseRagasLLM",
     rag_llm: "AsyncGroq",
     llm_model: str,
+    top_k: int = 5,
     top_n: int = 3,
     similarity_cutoff: float | None = None,
 ) -> EvalResult:
@@ -58,29 +62,38 @@ async def evaluate(
     Args:
         row: A single dataset entry with 'query' and 'reference'.
         reranker: Cross-encoder loaded once at startup.
-        index: Vector index to retrieve from.
+        embedding_model: Model used to embed the query.
+        repository: Store holding the embedded chunks.
         llm: RAGAS judge LLM.
         rag_llm: Groq client used by the RAG pipeline to synthesize the answer.
         llm_model: Groq model name used for the answer.
-        top_n: Number of nodes to keep after reranking.
-        similarity_cutoff: Optional minimum score applied before reranking.
+        top_k: Number of first-stage candidates fetched before reranking.
+        top_n: Number of chunks to keep after reranking.
+        similarity_cutoff: Optional minimum reranker score.
 
     Returns:
         The scores obtained for the row.
     """
-    nodes = await retrieve(vector_index=index, query=row["query"])
-    nodes = rerank_nodes(
-        nodes=nodes,
+    query_embedding = await asyncio.to_thread(
+        embed_query, embedding_model=embedding_model, query=row["query"]
+    )
+    async with _retrieval_lock:
+        candidates = await search_top_k_embeddings(
+            query_embeddings=query_embedding, top_k=top_k, repository=repository
+        )
+    chunks = await asyncio.to_thread(
+        rerank_chunks,
+        chunks=candidates,
         query=row["query"],
         reranker=reranker,
         top_n=top_n,
         similarity_cutoff=similarity_cutoff,
     )
     answer: str = await generate_answer(
-        llm=rag_llm, model=llm_model, query=row["query"], nodes=nodes
+        llm=rag_llm, model=llm_model, query=row["query"], chunks=chunks
     )
 
-    context: list[str] = await _serialize_context(nodes)
+    context: list[str] = [chunk.content for chunk in chunks]
 
     faithfulness = Faithfulness(llm=llm)
     context_recall = ContextRecall(llm=llm)
@@ -105,16 +118,6 @@ async def evaluate(
         reference=row["reference"],
     )
 
-    # return EvalResult(
-    #     faithfulness=faith_result.value,
-    #     answer_relevancy=None,
-    #     context_precision=precision_result.value,
-    #     context_recall=recall_result.value,
-    #     query=row["query"],
-    #     reference=row["reference"],
-    #     answer=row["answer"],
-    # )
-
     return EvalResult(
         query="mock query",
         reference="mock reference",
@@ -124,18 +127,3 @@ async def evaluate(
         context_precision=precision_result.value,
         context_recall=recall_result.value,
     )
-
-
-async def _serialize_context(context: list[NodeWithScore]) -> list[str]:
-    """Serializes retrieved nodes into plain text for RAGAS metrics.
-
-    RAGAS metrics expect 'retrieved_contexts' as a list of strings, so each
-    'NodeWithScore' is converted into its string representation.
-
-    Args:
-        context: Reranked nodes used to answer the query.
-
-    Returns:
-        One string per node, in the same order.
-    """
-    return [str(node.node) for node in context]
