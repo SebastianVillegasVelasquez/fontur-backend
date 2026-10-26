@@ -3,16 +3,16 @@ from typing import Any
 import structlog
 from groq import AsyncGroq
 from instructor import Mode
-from llama_index.core import VectorStoreIndex
 from ragas import Experiment
 from ragas.dataset import Dataset
 from ragas.llms import InstructorBaseRagasLLM
 from ragas.llms.base import InstructorModelArgs
-from sentence_transformers import CrossEncoder
+from sentence_transformers import CrossEncoder, SentenceTransformer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import _ProjectConfig
 from app.rag.adapters.sqlalchemy_adapter import SQLAlchemyRepository
+from app.rag.domain.ports import AbstractDocumentRepository
 from app.ragas_evaluation.domain.llm_wrapper import LlmWrapper
 from app.ragas_evaluation.domain.models import EvaluationRun
 from app.ragas_evaluation.domain.run_ragas import evaluate
@@ -41,7 +41,8 @@ def load_dataset() -> "Dataset":
 
 
 async def run_evaluation(
-    index: "VectorStoreIndex",
+    repository: "AbstractDocumentRepository",
+    embedding_model: "SentenceTransformer",
     session: "AsyncSession",
     config: _ProjectConfig,
     reranker: "CrossEncoder",
@@ -54,7 +55,8 @@ async def run_evaluation(
     results.
 
     Args:
-        index: Vector index to retrieve from.
+        repository: Store holding the embedded chunks.
+        embedding_model: Model used to embed the queries.
         session: Database session used to store the results.
         config: Project configuration holding the judge LLM credentials.
         reranker: Cross-encoder loaded once at startup.
@@ -67,7 +69,8 @@ async def run_evaluation(
     llm: InstructorBaseRagasLLM = _build_llm(config=config)
     try:
         results: Experiment = await evaluate.arun(
-            index=index,
+            repository=repository,
+            embedding_model=embedding_model,
             dataset=dataset,
             llm=llm,
             reranker=reranker,
