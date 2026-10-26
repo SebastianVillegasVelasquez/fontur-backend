@@ -16,12 +16,20 @@ INGESTION_LOCK_KEY = 7_340_001
 
 
 class PGVectorDocumentRepository[T: BaseORMModel](AbstractDocumentRepository[T]):
-    """Stores and searches document chunks in Postgres with pgvector."""
+    """Stores and searches document chunks in Postgres with pgvector.
 
-    __slots__ = "session"
+    Attributes:
+        session: Session all the statements run in.
+        model: ORM model of the chunk table, 'DocumentChunkORM' by default.
+    """
 
-    def __init__(self, session: AsyncSession):
+    __slots__ = ("model", "session")
+
+    def __init__(
+        self, session: AsyncSession, model: type[BaseORMModel] = DocumentChunkORM
+    ):
         self.session = session
+        self.model = model
 
     async def try_acquire_ingestion_lock(self) -> bool:
         """Takes a transaction-scoped Postgres advisory lock without waiting.
@@ -69,9 +77,9 @@ class PGVectorDocumentRepository[T: BaseORMModel](AbstractDocumentRepository[T])
             for chunk in chunks
         ]
 
-        statement = insert(DocumentChunkORM).values(rows)
+        statement = insert(self.model).values(rows)
         statement = statement.on_conflict_do_update(
-            constraint="uq_document_chunks_document_position",
+            index_elements=["document_id", "start_index"],
             set_={
                 "ingestion_id": statement.excluded.ingestion_id,
                 "content": statement.excluded.content,
@@ -96,9 +104,9 @@ class PGVectorDocumentRepository[T: BaseORMModel](AbstractDocumentRepository[T])
             Number of deleted chunks.
         """
         result = await self.session.execute(
-            delete(DocumentChunkORM).where(
-                DocumentChunkORM.document_id.in_(document_ids),
-                DocumentChunkORM.ingestion_id != ingestion_id,
+            delete(self.model).where(
+                self.model.document_id.in_(document_ids),
+                self.model.ingestion_id != ingestion_id,
             )
         )
         return cast(CursorResult, result).rowcount
@@ -120,8 +128,8 @@ class PGVectorDocumentRepository[T: BaseORMModel](AbstractDocumentRepository[T])
             Chunks ordered from most to least similar.
         """
         query = (
-            select(DocumentChunkORM)
-            .order_by(DocumentChunkORM.embeddings.cosine_distance(query_embedding))
+            select(self.model)
+            .order_by(self.model.embeddings.cosine_distance(query_embedding))
             .limit(limit)
         )
 
