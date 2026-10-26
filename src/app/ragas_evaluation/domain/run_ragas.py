@@ -119,9 +119,9 @@ async def evaluate(
     )
 
     return EvalResult(
-        query="mock query",
-        reference="mock reference",
-        answer="mock answer",
+        query=row["query"],
+        reference=row["reference"],
+        answer=answer,
         faithfulness=faithfulness_result.value,
         answer_relevancy=None,
         context_precision=precision_result.value,
