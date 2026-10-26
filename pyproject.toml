@@ -12,7 +12,7 @@ dependencies = [
     "psycopg[binary]>=3.3.4",
     "pydantic>=2.13.5",
     "pydantic-settings>=2.15.0",
-    "sqlalchemy>=2.0.52",
+    "sqlalchemy[asyncio]>=2.0.52",
     "structlog>=26.1.0",
     "uvicorn[standard]>=0.52.4",
     "torch>=2.0",
@@ -20,6 +20,7 @@ dependencies = [
     "langchain-text-splitters>=1.1.2",
     "asyncpg>=0.31.0",
     "ragas>=0.4.3",
+    "langchain-community>=0.3.31,<0.4",
     "groq>=1.7.0",
     "uuid6>=2025.0.1",
 ]

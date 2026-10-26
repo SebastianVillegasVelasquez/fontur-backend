@@ -77,3 +77,41 @@ class DocumentChunkORM(BaseORMModel):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     metadata_: Mapped[dict] = mapped_column("metadata", JSON, nullable=False)
     embeddings: Mapped[list[float]] = mapped_column(Vector(384))
+
+
+_chunk_models: dict[str, type[BaseORMModel]] = {}
+
+
+def build_chunk_model(table_name: str) -> type[BaseORMModel]:
+    """Builds, once per table name, an ORM model with the chunk schema.
+
+    Used by the chunking lab, which keeps each strategy in its own table. The
+    model is registered on the shared metadata, so the table can be created
+    with 'model.__table__.create'.
+
+    Args:
+        table_name: Name of the table the model maps to.
+
+    Returns:
+        The cached model for 'table_name'.
+    """
+    if table_name not in _chunk_models:
+        _chunk_models[table_name] = type(
+            f"DocumentChunk_{table_name}",
+            (BaseORMModel,),
+            {
+                "__tablename__": table_name,
+                "__table_args__": (
+                    UniqueConstraint(
+                        "document_id", "start_index", name=f"uq_{table_name}_position"
+                    ),
+                ),
+                "document_id": mapped_column(String(512), nullable=False),
+                "start_index": mapped_column(Integer, nullable=False),
+                "ingestion_id": mapped_column(UUID(as_uuid=True), nullable=False),
+                "content": mapped_column(Text, nullable=False),
+                "metadata_": mapped_column("metadata", JSON, nullable=False),
+                "embeddings": mapped_column(Vector(384)),
+            },
+        )
+    return _chunk_models[table_name]

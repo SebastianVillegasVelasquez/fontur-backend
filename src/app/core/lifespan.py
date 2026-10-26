@@ -6,7 +6,7 @@ import structlog
 from fastapi import FastAPI
 
 from app.core.config import get_config
-from app.core.database import build_async_engine, connect_to_index
+from app.core.database import build_async_engine
 from app.core.logging import configure_logging
 from app.core.models import (
     build_embedding_model,
@@ -20,6 +20,7 @@ from app.lab_evaluation.seed.evaluation_catalog_seed import seed_evaluation_cata
 async def lifespan(app: FastAPI):
 
     app.state.config = get_config()
+
     configure_logging()
 
     logger: Any = structlog.get_logger()
@@ -54,11 +55,6 @@ async def lifespan(app: FastAPI):
 
     logger.info("Building the llm model...")
     app.state.llm = build_llm_model(config=app.state.config)
-
-    app.state.vector_index = await connect_to_index(
-        embedding_model=app.state.embedding_model,
-        use_async=True,
-    )
 
     app.state.async_engine = build_async_engine(config=app.state.config)
 

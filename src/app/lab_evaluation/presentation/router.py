@@ -3,10 +3,13 @@ from typing import Annotated
 from fastapi import APIRouter, BackgroundTasks, Depends
 from fastapi.responses import StreamingResponse
 from sentence_transformers import SentenceTransformer
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from app.core.dependencies import get_async_session
-from app.core.models import build_embedding_model
+from app.core.dependencies import (
+    get_async_engine,
+    get_async_session,
+    get_embedding_model,
+)
 from app.lab_evaluation.domain.services import get_catalog_from_db
 from app.lab_evaluation.domain.strategy_ingestor import (
     build_run_ingestion,
@@ -33,12 +36,13 @@ async def test_chunk_strategies(
     request: EvaluationPromptRequest,
     use_case: Annotated[LabAnswerQuery, Depends(get_lab_answer_query)],
 ):
-    chunks = await use_case.execute(
+    chunks = use_case.execute(
         LabAnswerQueryInput(
             query=request.query,
             strategy_name=request.strategy_name,
             chunk_size=request.chunk_size,
             chunk_overlap=request.chunk_overlap,
+            top_k=request.top_k,
         )
     )
     return StreamingResponse(content=chunks, media_type="text/plain")
@@ -51,7 +55,10 @@ async def test_chunk_strategies(
 )
 async def ingest_strategies(
     background: BackgroundTasks,
-    embedding_model: Annotated[SentenceTransformer, build_embedding_model],
+    embedding_model: Annotated[SentenceTransformer, Depends(get_embedding_model)],
+    engine: Annotated[AsyncEngine, Depends(get_async_engine)],
 ):
-    background.add_task(build_run_ingestion(embedding_model=embedding_model))
+    background.add_task(
+        build_run_ingestion(embedding_model=embedding_model, engine=engine)
+    )
     return {"status": "started"}
