@@ -32,9 +32,15 @@ class BaseORMModel(DeclarativeBase):
 
 @dataclass(frozen=True, slots=True)
 class AnswerQueryInput:
-    """Per-request data every answer-query use case needs."""
+    """Per-request data every answer-query use case needs.
+
+    Attributes:
+        query: User query.
+        top_k: Number of first-stage candidates fetched before reranking.
+    """
 
     query: str
+    top_k: int = 5
 
 
 class BaseAnswerQuery[InputT: AnswerQueryInput](abc.ABC):
@@ -45,4 +51,4 @@ class BaseAnswerQuery[InputT: AnswerQueryInput](abc.ABC):
     """
 
     @abc.abstractmethod
-    async def execute(self, data: InputT) -> AsyncIterator[str]: ...
+    def execute(self, data: InputT) -> AsyncIterator[str]: ...
