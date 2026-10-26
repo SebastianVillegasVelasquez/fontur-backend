@@ -2,7 +2,7 @@ import dataclasses
 from collections.abc import Generator, Iterator
 
 from langchain_core.documents import Document
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter, TextSplitter
 from sentence_transformers import SentenceTransformer
 
 from app.rag.domain.embedding import embed_passages
@@ -14,6 +14,7 @@ CHUNK_OVERLAP = 20
 
 def stream_chunks_from_docs(
     raw_docs: Iterator[RawDocument],
+    splitter: TextSplitter | None = None,
 ) -> Generator[DocumentChunk]:
     """Lazily splits raw documents into chunks.
 
@@ -23,11 +24,13 @@ def stream_chunks_from_docs(
 
     Args:
         raw_docs: Iterator of documents to split.
+        splitter: Splitter that must be configured with 'add_start_index'.
+            Defaults to the production recursive splitter.
 
     Yields:
         One DocumentChunk at a time, without embedding.
     """
-    splitter = _build_text_splitter()
+    splitter = splitter or _build_text_splitter()
 
     for raw_doc in raw_docs:
         for split in _split_document(raw_doc=raw_doc, splitter=splitter):
@@ -38,6 +41,7 @@ def stream_embedded_batches(
     raw_docs: Iterator[RawDocument],
     batch_size: int,
     embedding_model: SentenceTransformer,
+    splitter: TextSplitter | None = None,
 ) -> Generator[list[DocumentChunk]]:
     """Groups chunks into batches and embeds each batch with a single call.
 
@@ -48,13 +52,14 @@ def stream_embedded_batches(
         raw_docs: Iterator of documents to process.
         batch_size: Number of chunks embedded together.
         embedding_model: Loaded E5 model.
+        splitter: Forwarded to 'stream_chunks_from_docs'.
 
     Yields:
         Lists of chunks with their 'embeddings' field filled in.
     """
     pending_chunks: list[DocumentChunk] = []
 
-    for chunk in stream_chunks_from_docs(raw_docs=raw_docs):
+    for chunk in stream_chunks_from_docs(raw_docs=raw_docs, splitter=splitter):
         pending_chunks.append(chunk)
         if len(pending_chunks) == batch_size:
             yield _embed_batch(
@@ -81,9 +86,7 @@ def _build_text_splitter() -> RecursiveCharacterTextSplitter:
     )
 
 
-def _split_document(
-    raw_doc: RawDocument, splitter: RecursiveCharacterTextSplitter
-) -> list[Document]:
+def _split_document(raw_doc: RawDocument, splitter: TextSplitter) -> list[Document]:
     """Splits one document, propagating its metadata to every chunk.
 
     Args:
