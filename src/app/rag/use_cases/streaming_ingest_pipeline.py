@@ -3,6 +3,7 @@ import uuid
 from collections.abc import Iterator
 
 import structlog
+from langchain_text_splitters import TextSplitter
 from sentence_transformers import SentenceTransformer
 from uuid6 import uuid7
 
@@ -44,6 +45,7 @@ class StreamingIngestPipeline:
         embedding_model: Model used to embed the chunks.
         streaming_read_files_use_case: Source of the raw documents.
         repository: Destination of the embedded chunks.
+        splitter: Chunking strategy, or None for the production default.
     """
 
     _BATCH_SIZE = 32
@@ -53,10 +55,12 @@ class StreamingIngestPipeline:
         embedding_model: SentenceTransformer,
         streaming_read_markdown_use_case: StreamingReadMarkdownFilesUseCase,
         repository: AbstractDocumentRepository,
+        splitter: TextSplitter | None = None,
     ):
         self.embedding_model = embedding_model
         self.streaming_read_files_use_case = streaming_read_markdown_use_case
         self.repository = repository
+        self.splitter = splitter
 
     async def execute(self) -> IngestionSummary:
         """Runs the full ingestion.
@@ -75,6 +79,7 @@ class StreamingIngestPipeline:
             raw_docs=self.streaming_read_files_use_case.execute(),
             batch_size=self._BATCH_SIZE,
             embedding_model=self.embedding_model,
+            splitter=self.splitter,
         )
 
         document_ids: set[str] = set()
