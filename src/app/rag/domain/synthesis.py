@@ -1,26 +1,25 @@
 from collections.abc import AsyncIterator, Sequence
 
 from groq import AsyncGroq
-from groq.types.chat import ChatCompletionUserMessageParam
+from groq.types.chat import ChatCompletionMessageParam
 from llama_index.core.schema import NodeWithScore
 
-from app.rag.domain.prompts import build_prompt
+from app.rag.domain.prompts import build_messages
 
 
 def _build_messages(
     query: str, nodes: Sequence[NodeWithScore]
-) -> list[ChatCompletionUserMessageParam]:
+) -> list[ChatCompletionMessageParam]:
     """Builds the chat messages with the retrieved text as context.
 
     Args:
         query: User query.
-        nodes: Reranked nodes whose text is joined into the context.
+        nodes: Reranked nodes whose text is used as the context.
 
     Returns:
-        A single user message holding the rendered prompt.
+        The system and user messages for the completion.
     """
-    context = "\n\n".join(node.get_content() for node in nodes)
-    return [{"role": "user", "content": build_prompt(query, context)}]
+    return build_messages(query, [node.get_content() for node in nodes])
 
 
 async def generate_answer(
