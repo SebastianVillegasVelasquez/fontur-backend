@@ -1,18 +1,42 @@
-from typing import Any
+from collections.abc import Callable
 
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from llama_index.core.node_parser import (
-    LangchainNodeParser,
-    SentenceSplitter,
-    SimpleNodeParser,
+from langchain_text_splitters import (
+    CharacterTextSplitter,
+    RecursiveCharacterTextSplitter,
+    TextSplitter,
 )
 
 from app.core.exceptions import UnknownChunkingStrategyError
 
-strategies: dict[str, Any] = {
-    "simple": SimpleNodeParser,
-    "sentence": SentenceSplitter,
-    "recursive": lambda: LangchainNodeParser(RecursiveCharacterTextSplitter()),
+SENTENCE_SEPARATORS = ["\n\n", "\n", ". ", "? ", "! ", " ", ""]
+
+
+def _build_simple_splitter(chunk_size: int, chunk_overlap: int) -> TextSplitter:
+    return CharacterTextSplitter(
+        separator="\n\n",
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+        add_start_index=True,
+    )
+
+
+def _build_sentence_splitter(chunk_size: int, chunk_overlap: int) -> TextSplitter:
+    return RecursiveCharacterTextSplitter(
+        separators=SENTENCE_SEPARATORS,
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+        add_start_index=True,
+    )
+
+
+def _build_recursive_splitter() -> TextSplitter:
+    return RecursiveCharacterTextSplitter(add_start_index=True)
+
+
+strategies: dict[str, Callable[..., TextSplitter]] = {
+    "simple": _build_simple_splitter,
+    "sentence": _build_sentence_splitter,
+    "recursive": _build_recursive_splitter,
 }
 
 parameters = {
