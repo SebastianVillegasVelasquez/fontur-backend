@@ -21,7 +21,7 @@ async def answer_query(
     use_case: Annotated[AnswerQueryUseCase, Depends(get_answer_query)],
     query: str = Body(),
 ):
-    chunks = await use_case.execute(AnswerQueryInput(query=query))
+    chunks = use_case.execute(AnswerQueryInput(query=query))
     return StreamingResponse(content=chunks, media_type="text/plain")
 
 

@@ -11,11 +11,17 @@ from app.rag.use_cases.streaming_read_markdown_files import (
 )
 
 
-def get_answer_query(request: Request) -> AnswerQueryUseCase:
-    """Builds the default answer-query use case from the objects stored at startup."""
+def get_answer_query(
+    request: Request,
+    pgvector_repo: Annotated[
+        PGVectorDocumentRepository, Depends(get_pgvector_repository)
+    ],
+) -> AnswerQueryUseCase:
+    """Builds the answer-query use case from the startup objects and the request repository."""
     state = request.app.state
     return AnswerQueryUseCase(
-        index=state.vector_index,
+        pgvector_repo=pgvector_repo,
+        embedding_model=state.embedding_model,
         reranker=state.reranker,
         llm=state.llm,
         llm_model=state.config.LLM_MODEL,
