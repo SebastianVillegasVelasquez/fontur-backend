@@ -40,9 +40,9 @@ strategies: dict[str, Callable[..., TextSplitter]] = {
 }
 
 parameters = {
-    "low": {"chunk_size": 512, "chunk_overlap": 100},
-    "medium": {"chunk_size": 1024, "chunk_overlap": 200},
-    "high": {"chunk_size": 2048, "chunk_overlap": 300},
+    "low": {"chunk_size": 512, "chunk_overlap": 30},
+    "medium": {"chunk_size": 512, "chunk_overlap": 50},
+    "high": {"chunk_size": 512, "chunk_overlap": 70},
 }
 
 # Strategies that ignore chunk_size/chunk_overlap and are ingested only once.

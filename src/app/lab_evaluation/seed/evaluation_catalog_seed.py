@@ -30,9 +30,9 @@ STRATEGIES: list[dict[str, Any]] = [
 ]
 
 PARAMETERS: list[dict[str, int]] = [
-    {"chunk_size": 512, "chunk_overlap": 100},
-    {"chunk_size": 1024, "chunk_overlap": 200},
-    {"chunk_size": 2048, "chunk_overlap": 300},
+    {"chunk_size": 512, "chunk_overlap": 30},
+    {"chunk_size": 512, "chunk_overlap": 50},
+    {"chunk_size": 512, "chunk_overlap": 70},
 ]
 
 NO_PARAMETERS: dict[str, None] = {"chunk_size": None, "chunk_overlap": None}
