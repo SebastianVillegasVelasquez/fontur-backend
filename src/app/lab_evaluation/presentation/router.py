@@ -14,12 +14,19 @@ from app.lab_evaluation.domain.services import get_catalog_from_db
 from app.lab_evaluation.domain.strategy_ingestor import (
     build_run_ingestion,
 )
-from app.lab_evaluation.presentation.dependencies import get_lab_answer_query
-from app.lab_evaluation.presentation.schemas import EvaluationPromptRequest
+from app.lab_evaluation.presentation.dependencies import (
+    get_lab_answer_query,
+    get_strategy_feedback_use_case,
+)
+from app.lab_evaluation.presentation.schemas import (
+    EvaluationPromptRequest,
+    StrategyFeedBackRequest,
+)
 from app.lab_evaluation.use_cases.lab_answer_query import (
     LabAnswerQuery,
     LabAnswerQueryInput,
 )
+from app.lab_evaluation.use_cases.strategy_feedback import StrategyFeedBackUseCase
 
 router = APIRouter(prefix="/lab")
 
@@ -62,3 +69,18 @@ async def ingest_strategies(
         build_run_ingestion(embedding_model=embedding_model, engine=engine)
     )
     return {"status": "started"}
+
+
+@router.post(
+    path="/feedback", status_code=201, summary="Relation feedback using strategy option"
+)
+async def save_feedback(
+    data: StrategyFeedBackRequest,
+    use_case: Annotated[
+        StrategyFeedBackUseCase, Depends(get_strategy_feedback_use_case)
+    ],
+):
+
+    response = await use_case.execute(data=data)
+
+    return response
