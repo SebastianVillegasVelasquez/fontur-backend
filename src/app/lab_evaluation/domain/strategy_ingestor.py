@@ -85,7 +85,7 @@ def build_run_ingestion(
             )
             model = build_chunk_model(table_name)
             async with engine.begin() as connection:
-                await connection.run_sync(model.__table__.create, checkfirst=True)
+                await connection.run_sync(model.__table__.create, checkfirst=True)  # ty: ignore[unresolved-attribute]
 
             async with AsyncSession(engine, expire_on_commit=False) as session:
                 pipeline = StreamingIngestPipeline(
