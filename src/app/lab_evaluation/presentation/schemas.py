@@ -63,3 +63,24 @@ class LabEvaluationCatalog(BaseModelConfig):
     description: str
     chunk_size: Literal[512, 512, 512] | None
     chunk_overlap: Literal[30, 50, 70] | None
+
+
+class StrategyFeedBackRequest(BaseModelConfig):
+    """
+    Strategy option feedback.
+    """
+
+    strategy_id: uuid.UUID
+    is_useful: bool
+    feedback_text: (
+        Annotated[
+            str,
+            Field(
+                min_length=1,
+                max_length=150,
+                description="Plain text response feedback.",
+                frozen=True,
+            ),
+        ]
+        | None
+    ) = None
