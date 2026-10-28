@@ -1,6 +1,5 @@
 import uuid
 from collections.abc import Collection
-from datetime import UTC, datetime
 from typing import cast
 
 from sqlalchemy import CursorResult, delete, func, select
@@ -60,13 +59,11 @@ class PGVectorDocumentRepository[T: BaseORMModel](AbstractDocumentRepository[T])
         if not chunks:
             return
 
-        now = datetime.now(UTC)
         # Multi-row inserts share Python-side defaults across rows, so the
         # per-row values (primary key, timestamp) must be provided explicitly.
         rows = [
             {
                 "id": uuid7(),
-                "created_at": now,
                 "document_id": chunk.metadata["document_id"],
                 "start_index": chunk.metadata["start_index"],
                 "ingestion_id": ingestion_id,
@@ -85,7 +82,6 @@ class PGVectorDocumentRepository[T: BaseORMModel](AbstractDocumentRepository[T])
                 "content": statement.excluded.content,
                 "metadata": statement.excluded["metadata"],
                 "embeddings": statement.excluded.embeddings,
-                "updated_at": now,
             },
         )
         await self.session.execute(statement)

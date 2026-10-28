@@ -29,7 +29,11 @@ target_metadata = app.lab_evaluation.domain.models.BaseORMModel.metadata
 # existente en la base de datos (las 6 que ya tenía el proyecto) se
 # ignora por completo durante la comparación, así que nunca aparecerá
 # en un diff ni como "crear" ni como "borrar".
-OWNED_TABLES = {"evaluation_runs", "evaluation_catalog", "document_chunks"}
+OWNED_TABLES = {
+    "evaluation_catalog",
+    "document_chunks",
+    "chunking_strategy_feedback",
+}
 
 
 def include_object(object, name, type_, reflected, compare_to):  # noqa: ARG001
