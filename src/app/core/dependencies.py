@@ -7,9 +7,7 @@ from sentence_transformers import CrossEncoder, SentenceTransformer
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.core.config import _ProjectConfig
-from app.core.shared import BaseORMModel
 from app.rag.adapters.pgvector_adapter import PGVectorDocumentRepository
-from app.rag.adapters.sqlalchemy_adapter import SQLAlchemyRepository
 
 
 def get_project_config(request: Request) -> _ProjectConfig:
@@ -100,21 +98,6 @@ async def get_async_session(request: Request) -> AsyncGenerator[AsyncSession]:
             logger.error("Error in database session", error=str(e))
             await session.rollback()
             raise
-
-
-def build_repository[T: BaseORMModel](
-    session: AsyncSession, model: type[T]
-) -> SQLAlchemyRepository[T]:
-    """Builds a generic repository for an ORM model.
-
-    Args:
-        session: Database session used by the repository.
-        model: ORM model class the repository manages.
-
-    Returns:
-        A repository bound to the given session and model.
-    """
-    return SQLAlchemyRepository(session=session, model=model)
 
 
 def get_pgvector_repository(
