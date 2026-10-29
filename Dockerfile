@@ -17,6 +17,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 COPY ./src/ /app/src/
 COPY ./entrypoint.sh /app/entrypoint.sh
 COPY ./alembic /app/alembic/
+COPY ./alembic.ini /app/alembic.ini
 
 # Installs the project as package using UV
 RUN --mount=type=cache,target=/root/.cache/uv \
@@ -56,6 +57,7 @@ COPY --from=builder /app/.venv /app/.venv
 COPY --from=builder /app/src/ /app/src/
 # Important step: copy the alembic migration to runs on production
 COPY --from=builder /app/alembic/ /app/alembic/
+COPY --from=builder /app/alembic.ini /app/alembic.ini
 
 
 ENV PYTHONUNBUFFERED=1 \
