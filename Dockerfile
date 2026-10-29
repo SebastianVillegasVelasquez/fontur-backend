@@ -16,6 +16,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # Copies the source code to the working directory
 COPY ./src/ /app/src/
 COPY ./entrypoint.sh /app/entrypoint.sh
+COPY ./alembic /app/alembic/
+COPY ./alembic.ini /app/alembic.ini
 
 # Installs the project as package using UV
 RUN --mount=type=cache,target=/root/.cache/uv \
@@ -34,6 +36,14 @@ FROM python:3.12-slim-bookworm AS base
 
 WORKDIR /app
 
+# Update, upgrade, and install necessary packages for the production environment
+# Then remove the package lists to reduce the image size
+RUN apt-get update \
+    && apt install -y --no-install-recommends \
+        postgresql-client \
+    && rm -rf /var/lib/apt/lists/*
+
+# Creates a non-root user for running the backend application in the production image
 RUN useradd --no-create-home --shell /bin/false --uid 1001 appuser
 
 # Stage 1: Copy the entrypoint and chmod to be executable
@@ -45,6 +55,10 @@ RUN chmod +x /app/entrypoint.sh \
 
 COPY --from=builder /app/.venv /app/.venv
 COPY --from=builder /app/src/ /app/src/
+# Important step: copy the alembic migration to runs on production
+COPY --from=builder /app/alembic/ /app/alembic/
+COPY --from=builder /app/alembic.ini /app/alembic.ini
+
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

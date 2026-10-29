@@ -16,7 +16,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.dev
-      target: builder
+      target: base
     command: [ "/app/entrypoint.sh" ]
     volumes:
       - ./src:/app/src
@@ -26,7 +26,7 @@ services:
     env_file:
       - ./src/app/.env
     environment:
-      RELOAD: "true"
+      RELOAD: "false"
     depends_on:
       db:
         condition: service_healthy
@@ -47,7 +47,7 @@ services:
       - fontur_pgdata:/var/lib/postgresql/data
       - ./init_db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U fontur -d fontur_dev" ]
+      test: [ "CMD-SHELL", "pg_isready -U ${PG_USER} -d ${PG_DATABASE}" ]
       interval: 5s
       timeout: 5s
       retries: 5
