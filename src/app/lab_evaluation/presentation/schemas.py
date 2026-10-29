@@ -79,7 +79,6 @@ class StrategyFeedBackRequest(BaseModelConfig):
                 min_length=1,
                 max_length=150,
                 description="Plain text response feedback.",
-                frozen=True,
             ),
         ]
         | None
