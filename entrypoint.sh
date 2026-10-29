@@ -7,8 +7,10 @@ echo "Waiting for Postgres to be ready..."
 
 
 echo "Waiting for Postgres to be ready..."
+echo "$PGVECTOR_HOST"
+echo "$PGVECTOR_PORT"
 attempts=0
-until pg_isready -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER"; do
+until pg_isready -h "$PGVECTOR_HOST" -p "$PGVECTOR_PORT" -U "$PGVECTOR_USER" -d "$PGVECTOR_DATABASE"; do
   attempts=$((attempts + 1))
   if [ "$attempts" -ge 30 ]; then
     >&2 echo "Postgres not ready after 30 attempts, giving up"
