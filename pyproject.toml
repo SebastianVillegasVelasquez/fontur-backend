@@ -75,11 +75,19 @@ quote-style = "double"
 indent-style = "space"
 docstring-code-format = true
 
+[tool.pytest]
+minversion = "9.0"
+addopts = ["-ra", "-v", "--maxfail=1"]
+testpaths = [
+    "tests",
+    "integration",
+]
 
 [dependency-groups]
 dev = [
     "detect-secrets>=1.5.0",
     "pre-commit>=4.6.2",
+    "pytest>=9.2.0",
     "ruff>=0.16.6",
     "ty>=0.0.78",
 ]
