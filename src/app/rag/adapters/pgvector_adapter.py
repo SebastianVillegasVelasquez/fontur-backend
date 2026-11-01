@@ -25,7 +25,7 @@ class PGVectorDocumentRepository[T: BaseORMModel](AbstractDocumentRepository[T])
     __slots__ = ("model", "session")
 
     def __init__(
-        self, session: AsyncSession, model: type[BaseORMModel] = DocumentChunkORM
+        self, session: AsyncSession, model: type[DocumentChunkORM] = DocumentChunkORM
     ):
         self.session = session
         self.model = model
@@ -136,9 +136,7 @@ class PGVectorDocumentRepository[T: BaseORMModel](AbstractDocumentRepository[T])
                 id=row.id,
                 content=row.content,
                 metadata=row.metadata_,
-                embeddings=row.embeddings.tolist()  # ty: ignore[call-non-callable]
-                if hasattr(row.embeddings, "tolist")
-                else list(row.embeddings),
+                embeddings=row.embeddings.tolist(),
             )
             for row in rows
         ]
