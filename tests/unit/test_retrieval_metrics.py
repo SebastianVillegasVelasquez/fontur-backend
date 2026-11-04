@@ -1,6 +1,6 @@
 import pytest
 
-from app.rag.evaluation.retrieval_metrics import hit_at_k, reciprocal_rank
+from app.rag.evaluation.domain.retrieval_metrics import hit_at_k, reciprocal_rank
 
 RELEVANT_AT_3_AND_5 = [False, False, True, False, True]
 NOTHING_RELEVANT = [False, False, False, False, False]
