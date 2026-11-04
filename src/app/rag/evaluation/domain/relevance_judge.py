@@ -30,8 +30,8 @@ def overlap_chars(chunk: Span, evidence: Span) -> int:
     """Counts the characters shared by two spans.
 
     Args:
-        chunk: First span.
-        evidence: Second span.
+        chunk: Chunk span document.
+        evidence: Evidence span document.
 
     Returns:
         Number of overlapping characters, or 0 if the spans belong to

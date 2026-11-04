@@ -2,13 +2,13 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from app.rag.evaluation.models import Span
-from app.rag.evaluation.relevance_judge import (
+from app.rag.evaluation.domain.relevance_judge import (
     is_relevant,
     overlap_chars,
     relevance_flags,
 )
-from app.rag.evaluation.retrieval_metrics import hit_at_k, reciprocal_rank
+from app.rag.evaluation.domain.retrieval_metrics import hit_at_k, reciprocal_rank
+from app.rag.evaluation.models import Span
 
 DOC = "01_El_curso_y_los_tres_momentos.md"
 OTHER_DOC = "02_otro_documento.md"
