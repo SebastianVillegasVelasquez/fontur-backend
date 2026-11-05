@@ -41,6 +41,9 @@ class _ProjectConfig(BaseSettings):
     PGVECTOR_TABLE_NAME: str
     PGVECTOR_SCHEMA: str
 
+    # Relevance Judge
+    MIN_COVERAGE: float = 0.5
+
     @cached_property
     def allowed_origin(self) -> str | list[str]:
         if self.ENVIRONMENT == "dev":
