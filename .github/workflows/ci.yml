@@ -1,0 +1,41 @@
+name: ci.yml
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-check:
+    name: Run ruff format and check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clone the source code
+        uses: actions/checkout@v7
+
+      - name: Install and configure uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          cache-dependency-glob: '**/uv.lock'
+          version: 'latest'
+          python-version: 3.12
+          enable-cache: true
+
+      - name: Sync project
+        run: |
+          uv sync --frozen --dev
+
+      - name: Run ruff format
+        run: |
+          uv run ruff format --check .
+
+      - name: Run ruff check
+        run: |
+          uv run ruff check .
+
+      - name: Run unit tests
+        run: |
+          uv run pytest tests/unit
