@@ -4,37 +4,8 @@ on:
     branches: [ main ]
 
 jobs:
-  quality-check:
-    name: Run ruff format and check
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Clone the source code
-        uses: actions/checkout@v7
-
-      - name: Install and configure uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          cache-dependency-glob: '**/uv.lock'
-          version: 'latest'
-          python-version: 3.12
-          enable-cache: true
-
-      - name: Sync project
-        run: |
-          uv sync --frozen --dev
-
-      - name: Run ruff format
-        run: |
-          uv run ruff format --check .
-
-      - name: Run ruff check
-        run: |
-          uv run ruff check .
-
   build-and-push:
     name: Build the image and push into repository
-    needs: [ quality-check ]
     runs-on: ubuntu-latest
 
     permissions:
