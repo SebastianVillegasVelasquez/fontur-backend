@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from app.rag.evaluation.domain.exceptions import (
     AmbiguousEvidenceError,
+    DraftException,
     DraftValidationError,
     EmptyEvidenceError,
     EvidenceDocumentNotFoundError,
@@ -172,10 +173,13 @@ def build_golden_entry(
         The golden entry, with its evidence in the same order as the draft.
 
     Raises:
+        DraftException: If the question has no evidence.
         GoldenSetBuildError: If any evidence cannot be located. Each issue
             names the question, the evidence number (from 1) and the original
             error type and message.
     """
+    if not draft.evidence:
+        raise DraftException(f"There is no evidence for the question {draft.id}")
     located: list[GoldenEntryEvidence] = []
     issues: list[GoldenSetBuildIssue] = []
 
