@@ -1,0 +1,15 @@
+[[questions]]
+id = "q001"
+question = "¿Cuántos momentos tiene el curso?"
+
+[[questions.evidence]]
+document_id = "01_El_curso_y_los_tres_momentos.md"
+text = '''Cada unidad te lleva por tres momentos.'''
+
+[[questions]]
+id = "q002"
+question = "¿Cuánto vale cada momento?"
+
+[[questions.evidence]]
+document_id = "01_El_curso_y_los_tres_momentos.md"
+text = '''Un crédito equivale a una unidad'''
