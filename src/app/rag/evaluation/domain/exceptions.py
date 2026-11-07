@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import Any
 
 
@@ -33,3 +34,22 @@ class DraftValidationError(DraftException):
     def __init__(self, issues: list[Any]):
         self.issues = issues
         super().__init__("; ".join(str(i) for i in self.issues))
+
+
+@dataclass(frozen=True, slots=True)
+class GoldenSetBuildIssue:
+    location: str
+    error_type: str
+    message: str
+
+    def __repr__(self):
+        return f"[{self.error_type} en {self.location}] {self.message}"
+
+
+class GoldenSetBuildError(Exception):
+    def __init__(self, issues: list[GoldenSetBuildIssue]):
+        self.issues = issues
+        message = "\n----------------------------------------\n".join(
+            repr(i) for i in self.issues
+        )
+        super().__init__(f"\nGoldenSetBuild related errors found:\n{message}")
