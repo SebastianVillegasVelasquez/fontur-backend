@@ -1,22 +1,3 @@
-"""Unit tests for `build_golden_entry`.
-
-The function turns one draft question into a golden entry. It is pure: it
-receives the documents' text and never opens files.
-
-- `documents` maps each document id to its full text; it may include documents
-  the question does not cite.
-- The entry keeps the draft's evidence order. Each evidence has `document_id`,
-  `start_index` and `end_index` (a [start, end) range in characters) and `text`.
-- Any problem raises one `GoldenSetBuildError` holding every issue. Each issue
-  has `location` (question id and evidence number, from 1), `error_type` (the
-  original error class name) and `message` (the original error message).
-- A document missing from `documents` raises `EvidenceDocumentNotFoundError`,
-  which belongs to the `EvidenceError` family.
-
-Drafts are built with `parse_draft` so the tests do not depend on how
-`DraftQuestion` is represented.
-"""
-
 import pytest
 
 from app.rag.evaluation.domain.exceptions import (
@@ -52,7 +33,7 @@ def make(*evidence, qid="q001", question="¿Cuántos momentos tiene el curso?"):
     return parse_draft(data)[0]
 
 
-def make_empy_evidence(qid="q001", question="¿Cuántos momentos tiene el curso?"):
+def make_empty_evidence(qid="q001", question="¿Cuántos momentos tiene el curso?"):
     """Builds a valid draft question that has no evidence."""
     data = {
         "questions": [
@@ -157,9 +138,9 @@ def test_the_build_error_is_an_exception_with_a_list_of_issues():
     assert len(info.value.issues) == 1
 
 
-def test_empty_evidence_should_raise_an_exception():
-    with pytest.raises(DraftException):
-        build_golden_entry(make_empy_evidence(A, "no existe"), DOCS)
+def test_a_question_without_evidence_is_rejected():
+    with pytest.raises(DraftException, match="q005"):
+        build_golden_entry(make_empty_evidence(qid="q005"), DOCS)
 
 
 # --- Where it happened ---------------------------------------------------------
