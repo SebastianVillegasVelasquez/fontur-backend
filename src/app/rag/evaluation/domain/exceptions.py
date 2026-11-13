@@ -1,5 +1,6 @@
-from dataclasses import dataclass
 from typing import Any
+
+from app.rag.evaluation.models.golden_entry import GoldenSetBuildIssue
 
 
 class GoldenSetEvidenceException(Exception):
@@ -23,27 +24,21 @@ class AmbiguousEvidenceError(EvidenceError):
 
 
 class EvidenceDocumentNotFoundError(EvidenceError):
-    """The document cited by an evidence was not provided."""
+    """The document cited by evidence was not provided."""
 
 
 class DraftException(Exception):
     """Base exceptions for drafts models"""
 
 
+class DraftLoadError(DraftException):
+    """The draft could not be loaded from its source."""
+
+
 class DraftValidationError(DraftException):
     def __init__(self, issues: list[Any]):
         self.issues = issues
         super().__init__("; ".join(str(i) for i in self.issues))
-
-
-@dataclass(frozen=True, slots=True)
-class GoldenSetBuildIssue:
-    location: str
-    error_type: str
-    message: str
-
-    def __repr__(self):
-        return f"[{self.error_type} en {self.location}] {self.message}"
 
 
 class GoldenSetBuildError(Exception):
@@ -53,3 +48,15 @@ class GoldenSetBuildError(Exception):
             repr(i) for i in self.issues
         )
         super().__init__(f"\nGoldenSetBuild related errors found:\n{message}")
+
+
+class DocumentNotFoundError(Exception):
+    """The document is missing from the corpus or its id is not allowed."""
+
+
+class GoldenSetStoreException(Exception):
+    """Base exception for golden set stores."""
+
+
+class GoldenSetStoreSaveLinesError:
+    """The lines could not be saved."""

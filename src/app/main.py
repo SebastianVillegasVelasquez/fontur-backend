@@ -14,7 +14,15 @@ from app.core.exceptions import (
 from app.core.lifespan import lifespan
 from app.lab_evaluation.presentation.router import router as lab_router
 from app.rag.presentation.router import router as rag_router
-from app.ragas_evaluation.presentation.router import router as eval_router
+
+logger = structlog.get_logger()
+
+# TEMPORARY: ragas_evaluation is under refactor; the app must boot without it.
+try:
+    from app.ragas_evaluation.presentation.router import router as eval_router
+except Exception as exc:
+    eval_router = None
+    logger.warning("ragas_evaluation_disabled", error=repr(exc))
 
 app = FastAPI(lifespan=lifespan)
 
@@ -53,5 +61,6 @@ async def health_check():
 
 # Exceptions
 app.include_router(rag_router, prefix="/api/v1")
-app.include_router(eval_router, prefix="/api/v1")
+if eval_router is not None:
+    app.include_router(eval_router, prefix="/api/v1")
 app.include_router(lab_router, prefix="/api/v1")

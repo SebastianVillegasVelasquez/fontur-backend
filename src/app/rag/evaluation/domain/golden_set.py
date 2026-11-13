@@ -1,11 +1,12 @@
 from collections.abc import Mapping
-from tomllib import TOMLDecodeError
-from typing import Any
+from dataclasses import asdict
 
+from orjson import orjson
 from pydantic import ValidationError
 
 from app.rag.evaluation.domain.exceptions import (
     AmbiguousEvidenceError,
+    DraftException,
     DraftValidationError,
     EmptyEvidenceError,
     EvidenceDocumentNotFoundError,
@@ -68,35 +69,6 @@ def locate_evidence(
 def _check_text_to_locate(text_to_locate: str):
     if text_to_locate.strip() == "":
         raise EmptyEvidenceError("The evidence is empty")
-
-
-def read_draft_file() -> dict[str, Any]:
-    """Reads the draft TOML file located at DRAFT_PATH.
-
-    The content is returned as-is, without validation; use `parse_draft` to
-    validate it.
-
-    Returns:
-        The parsed TOML content as a dict, or None if the file has invalid TOML
-        syntax (the error is printed instead of raised).
-
-    Raises:
-        FileNotFoundError: If the draft file does not exist.
-    """
-    import tomllib
-
-    from app.core.utils import DRAFT_PATH
-
-    try:
-        with open(str(DRAFT_PATH), "rb") as f:
-            return tomllib.load(f)
-
-    except TOMLDecodeError as e:
-        print(
-            "Error trying to read TOML file. \n"
-            f"File path: {DRAFT_PATH!s}"
-            f"Specific error: {e}"
-        )
 
 
 def parse_draft(data: dict) -> list[DraftQuestion]:
@@ -172,10 +144,13 @@ def build_golden_entry(
         The golden entry, with its evidence in the same order as the draft.
 
     Raises:
+        DraftException: If the question has no evidence.
         GoldenSetBuildError: If any evidence cannot be located. Each issue
             names the question, the evidence number (from 1) and the original
             error type and message.
     """
+    if not draft.evidence:
+        raise DraftException(f"There is no evidence for the question {draft.id}")
     located: list[GoldenEntryEvidence] = []
     issues: list[GoldenSetBuildIssue] = []
 
@@ -217,3 +192,17 @@ def _build_golden_evidence(
         end_index=span.end_index,
         text=evidence.text,
     )
+
+
+def entry_to_jsonl_line(entry: GoldenEntry) -> str:
+    """Serializes a golden entry into one JSONL line.
+
+    Args:
+        entry: The entry to serialize.
+
+    Returns:
+        A single-line JSON object, without trailing newline, led by the
+        schema version.
+    """
+    line = {"schema_version": 1, **asdict(entry)}
+    return orjson.dumps(line).decode("utf-8")
