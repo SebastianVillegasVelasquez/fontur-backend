@@ -45,7 +45,7 @@ class StreamingReadMarkdownFilesUseCase:
         """
         for file_path in self.base_dir.rglob("*.md"):
             try:
-                content: str = file_path.read_text(encoding="utf_8")
+                content: str = file_path.read_text(encoding="utf-8")
                 clean_text: str = self._clean_unicode_text(content)
 
                 yield RawDocument(

@@ -22,7 +22,6 @@ done
 
 echo "Postgres available"
 
-
 echo "Running migrations..."
 alembic upgrade head
 echo "Migrations completed."

@@ -14,3 +14,15 @@ class GoldenEntry:
     id: str
     question: str
     evidence: tuple[GoldenEntryEvidence, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class GoldenSetBuildIssue:
+    """A problem found while building one entry of the golden set."""
+
+    location: str
+    error_type: str
+    message: str
+
+    def __repr__(self):
+        return f"[{self.error_type} en {self.location}] {self.message}"
