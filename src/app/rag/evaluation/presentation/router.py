@@ -21,4 +21,4 @@ def evaluate_rag_against_golden_set(
     background: BackgroundTasks,
 ):
     background.add_task(use_case.execute)
-    return {"status": "Completed"}
+    return {"status": "accepted"}
