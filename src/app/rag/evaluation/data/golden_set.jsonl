@@ -1,1 +1,2 @@
-{"id": "q-001", "question": "¿Qué es pctur?", "schema_version": "1", "evidence": [{"document_id": "01_FAQ.md", "start_index": 0, "end_index": 0, "text": ""}]}
+{"schema_version":1,"id":"q001","question":"¿Cuántos momentos tiene el curso?","evidence":[{"document_id":"01_El_curso_y_los_tres_momentos.md","start_index":831,"end_index":870,"text":"Cada unidad te lleva por tres momentos."}]}
+{"schema_version":1,"id":"q002","question":"¿Cuánto vale cada momento?","evidence":[{"document_id":"01_El_curso_y_los_tres_momentos.md","start_index":716,"end_index":748,"text":"Un crédito equivale a una unidad"}]}
