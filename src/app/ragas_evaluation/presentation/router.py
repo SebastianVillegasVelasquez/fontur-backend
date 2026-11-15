@@ -18,7 +18,7 @@ from app.core.dependencies import (
 from app.rag.adapters.pgvector_adapter import PGVectorDocumentRepository
 from app.ragas_evaluation.domain.services import run_evaluation
 
-router = APIRouter(prefix="/eval", tags=["eval"])
+router = APIRouter(prefix="/ragas", tags=["eval"])
 
 
 @router.get("")

@@ -136,7 +136,9 @@ class PGVectorDocumentRepository[T: BaseORMModel](AbstractDocumentRepository[T])
                 id=row.id,
                 content=row.content,
                 metadata=row.metadata_,
-                embeddings=row.embeddings.tolist(),
+                embeddings=row.embeddings.tolist()
+                if hasattr(row.embeddings, "tolist")
+                else list(row.embeddings),
             )
             for row in rows
         ]
