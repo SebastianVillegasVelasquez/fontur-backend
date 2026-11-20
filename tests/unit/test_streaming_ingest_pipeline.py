@@ -75,8 +75,11 @@ class _StaticReader(StreamingReadFilesUseCase):
     def __init__(self, documents: list[RawDocument]) -> None:
         self.documents = documents
 
-    def execute(self) -> Iterator[RawDocument]:
-        yield from self.documents
+    def execute(self, on_file_done=None) -> Iterator[RawDocument]:
+        for document in self.documents:
+            yield document
+            if on_file_done:
+                on_file_done()
 
     def _extract_text(self, file_path: Path) -> str | None:  # noqa: ARG002
         return None
@@ -261,3 +264,28 @@ def test_same_document_id_from_two_formats_counts_once_per_id():
 
     assert summary.documents == 1
     assert summary.chunks == 2
+
+
+# --- progress reporting ---
+
+
+def test_count_files_sums_every_reader(tmp_path: Path):
+    (tmp_path / "a.md").write_text("x", encoding="utf-8")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "b.md").write_text("x", encoding="utf-8")
+    (tmp_path / "c.pdf").write_bytes(build_pdf([PageSpec(before=["x"])]))
+    pipeline = _pipeline(build_file_readers(tmp_path), _FakeRepository())
+
+    assert pipeline.count_files() == 3
+
+
+def test_on_file_done_fires_once_per_file_including_skipped(tmp_path: Path):
+    (tmp_path / "good.md").write_text("valid", encoding="utf-8")
+    (tmp_path / "bad.docx").write_bytes(b"not a zip")
+    (tmp_path / "bad.pdf").write_bytes(b"not a pdf")
+    pipeline = _pipeline(build_file_readers(tmp_path), _FakeRepository())
+    done: list[int] = []
+
+    asyncio.run(pipeline.execute(on_file_done=lambda: done.append(1)))
+
+    assert len(done) == pipeline.count_files() == 3

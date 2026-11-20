@@ -1,6 +1,6 @@
 import abc
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import ClassVar
 
@@ -43,8 +43,21 @@ class StreamingReadFilesUseCase(abc.ABC):
         """
         self.base_dir = self._validate_base_dir(base_dir=base_dir)
 
-    def execute(self) -> Iterator[RawDocument]:
+    def count_files(self) -> int:
+        """Counts the files of this format that 'execute' will try to read.
+
+        Only walks the directory tree; no file is opened.
+        """
+        return sum(1 for path in self._walk(self.base_dir) if self._is_candidate(path))
+
+    def execute(
+        self, on_file_done: Callable[[], None] | None = None
+    ) -> Iterator[RawDocument]:
         """Yields one RawDocument per readable file with extractable text.
+
+        Args:
+            on_file_done: Called once per candidate file after it was handled,
+                whether it produced a document or was skipped.
 
         Yields:
             RawDocument: With 'file_path', the cleaned 'content' and a
@@ -57,18 +70,19 @@ class StreamingReadFilesUseCase(abc.ABC):
                 continue
 
             content = self._read_clean_text(file_path)
-            if content is None:
-                continue
+            if content is not None:
+                yield RawDocument(
+                    file_path=str(file_path),
+                    content=content,
+                    metadata={
+                        "file_name": file_path.name,
+                        "source_type": self.source_type,
+                        "document_id": file_path.relative_to(self.base_dir).as_posix(),
+                    },
+                )
 
-            yield RawDocument(
-                file_path=str(file_path),
-                content=content,
-                metadata={
-                    "file_name": file_path.name,
-                    "source_type": self.source_type,
-                    "document_id": file_path.relative_to(self.base_dir).as_posix(),
-                },
-            )
+            if on_file_done:
+                on_file_done()
 
     @staticmethod
     def _walk(root: Path) -> Iterator[Path]:

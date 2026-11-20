@@ -1,6 +1,6 @@
 import asyncio
 import uuid
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 
 import structlog
@@ -82,13 +82,25 @@ class StreamingIngestPipeline:
         self.repository = repository
         self.splitter = splitter
 
-    def _read_documents(self) -> Iterator[RawDocument]:
+    def count_files(self) -> int:
+        """Counts the files all the readers will try to ingest."""
+        return sum(use_case.count_files() for use_case in self.read_use_cases)
+
+    def _read_documents(
+        self, on_file_done: Callable[[], None] | None = None
+    ) -> Iterator[RawDocument]:
         """Lazily reads the documents of every format, one reader after another."""
         for use_case in self.read_use_cases:
-            yield from use_case.execute()
+            yield from use_case.execute(on_file_done=on_file_done)
 
-    async def execute(self) -> IngestionSummary:
+    async def execute(
+        self, on_file_done: Callable[[], None] | None = None
+    ) -> IngestionSummary:
         """Runs the full ingestion.
+
+        Args:
+            on_file_done: Called, from the worker thread, once per file handled
+                (ingested or skipped). Pair it with 'count_files' for progress.
 
         Returns:
             Counts of the documents and chunks written.
@@ -101,7 +113,7 @@ class StreamingIngestPipeline:
 
         ingestion_id: uuid.UUID = uuid7()
         batches = stream_embedded_batches(
-            raw_docs=self._read_documents(),
+            raw_docs=self._read_documents(on_file_done),
             batch_size=self._BATCH_SIZE,
             embedding_model=self.embedding_model,
             splitter=self.splitter,

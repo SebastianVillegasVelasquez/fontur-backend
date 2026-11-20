@@ -321,3 +321,38 @@ def test_markdown_reader_keeps_existing_tables_untouched(tmp_path: Path):
     (doc,) = StreamingReadMarkdownFilesUseCase(tmp_path).execute()
 
     assert doc.content == table
+
+
+# --- progress reporting ---
+
+
+def test_count_files_counts_only_candidates_recursively(tmp_path: Path):
+    _touch(tmp_path, "a.txt", "sub/b.txt", "sub/deep/c.txt", "ignored.md", "~$lock.txt")
+
+    assert _FakeReader(tmp_path).count_files() == 3
+
+
+def test_count_files_is_zero_for_empty_directory(tmp_path: Path):
+    assert _FakeReader(tmp_path).count_files() == 0
+
+
+def test_on_file_done_is_called_for_documents_and_skipped_files(tmp_path: Path):
+    (tmp_path / "a_ok.txt").write_text("ok", encoding="utf-8")
+    (tmp_path / "b_boom.txt").write_text("boom", encoding="utf-8")
+    (tmp_path / "c_blank.txt").write_text(" ", encoding="utf-8")
+    done: list[int] = []
+
+    docs = list(_FakeReader(tmp_path).execute(on_file_done=lambda: done.append(1)))
+
+    assert len(docs) == 1
+    assert len(done) == 3
+
+
+def test_on_file_done_matches_count_files(tmp_path: Path):
+    _touch(tmp_path, "a.txt", "s/b.txt", "s/t/c.txt")
+    reader = _FakeReader(tmp_path)
+    done: list[int] = []
+
+    list(reader.execute(on_file_done=lambda: done.append(1)))
+
+    assert len(done) == reader.count_files()
