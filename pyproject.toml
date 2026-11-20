@@ -23,6 +23,8 @@ dependencies = [
     "langchain-community>=0.3.31,<0.4",
     "groq>=1.7.0",
     "uuid6>=2025.0.1",
+    "python-docx>=1.2.0",
+    "pdfplumber>=0.11.10",
 ]
 
 [build-system]
