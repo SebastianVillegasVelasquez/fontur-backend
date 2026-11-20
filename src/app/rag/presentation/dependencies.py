@@ -5,9 +5,9 @@ from fastapi import Depends, Request
 from app.core.dependencies import get_pgvector_repository
 from app.rag.adapters.pgvector_adapter import PGVectorDocumentRepository
 from app.rag.use_cases.answer_query import AnswerQueryUseCase
-from app.rag.use_cases.streaming_ingest_pipeline import StreamingIngestPipeline
-from app.rag.use_cases.streaming_read_markdown_files import (
-    StreamingReadMarkdownFilesUseCase,
+from app.rag.use_cases.streaming_ingest_pipeline import (
+    StreamingIngestPipeline,
+    build_file_readers,
 )
 
 
@@ -40,8 +40,6 @@ def get_ingest_pipeline(
     state = request.app.state
     return StreamingIngestPipeline(
         embedding_model=state.embedding_model,
-        streaming_read_markdown_use_case=StreamingReadMarkdownFilesUseCase(
-            base_dir=DATA_DIR
-        ),
+        read_use_cases=build_file_readers(DATA_DIR),
         repository=repository,
     )
