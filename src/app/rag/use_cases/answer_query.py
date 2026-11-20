@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from groq import AsyncGroq
 from sentence_transformers import CrossEncoder, SentenceTransformer
 
+from app.core.exceptions import NoRelevantContextError
 from app.core.shared import AnswerQueryInput, BaseAnswerQuery
 from app.rag.domain.embedding import embed_query
 from app.rag.domain.ports import AbstractDocumentRepository
@@ -42,15 +43,14 @@ class AnswerQueryUseCase(BaseAnswerQuery[AnswerQueryInput]):
 
         Retrieval and reranking run when the first chunk is requested, so
         their errors surface while the response is already being streamed.
+        If reranking leaves no relevant chunks, the model is still called with
+        an empty context so the tutor can refer the student instead of failing.
 
         Args:
             data: Per-request input holding the query and the candidate count.
 
         Yields:
             Answer text chunks as the model produces them.
-
-        Raises:
-            NoRelevantContextError: If retrieval or reranking leaves no chunks.
         """
         query_embedding = await asyncio.to_thread(
             embed_query, embedding_model=self.embedding_model, query=data.query
@@ -61,14 +61,17 @@ class AnswerQueryUseCase(BaseAnswerQuery[AnswerQueryInput]):
             top_k=data.top_k,
             repository=self.pgvector_repo,
         )
-        chunks = await asyncio.to_thread(
-            rerank_chunks,
-            chunks=candidates,
-            query=data.query,
-            reranker=self.reranker,
-            top_n=self.top_n,
-            similarity_cutoff=self.similarity_cutoff,
-        )
+        try:
+            chunks = await asyncio.to_thread(
+                rerank_chunks,
+                chunks=candidates,
+                query=data.query,
+                reranker=self.reranker,
+                top_n=self.top_n,
+                similarity_cutoff=self.similarity_cutoff,
+            )
+        except NoRelevantContextError:
+            chunks = []
 
         stream = await self.llm_client.chat.completions.create(
             model=self.llm_model,
