@@ -1,6 +1,7 @@
 import asyncio
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
+from pathlib import Path
 
 import structlog
 from langchain_text_splitters import TextSplitter
@@ -9,13 +10,32 @@ from uuid6 import uuid7
 
 from app.core.exceptions import IngestionAlreadyRunningError
 from app.rag.domain.ingestion import stream_embedded_batches
-from app.rag.domain.models import DocumentChunk, IngestionSummary
+from app.rag.domain.models import DocumentChunk, IngestionSummary, RawDocument
 from app.rag.domain.ports import AbstractDocumentRepository
+from app.rag.use_cases.streaming_read_docx_files import StreamingReadDocxFilesUseCase
+from app.rag.use_cases.streaming_read_files import StreamingReadFilesUseCase
 from app.rag.use_cases.streaming_read_markdown_files import (
     StreamingReadMarkdownFilesUseCase,
 )
+from app.rag.use_cases.streaming_read_pdf_files import StreamingReadPdfFilesUseCase
 
 logger = structlog.get_logger()
+
+
+def build_file_readers(base_dir: Path | str) -> list[StreamingReadFilesUseCase]:
+    """Builds one reader per supported file format over the same directory.
+
+    Args:
+        base_dir: Directory searched recursively by every reader.
+
+    Returns:
+        The markdown, Word and PDF readers.
+    """
+    return [
+        StreamingReadMarkdownFilesUseCase(base_dir=base_dir),
+        StreamingReadDocxFilesUseCase(base_dir=base_dir),
+        StreamingReadPdfFilesUseCase(base_dir=base_dir),
+    ]
 
 
 def _next_batch(batches: Iterator[list[DocumentChunk]]) -> list[DocumentChunk] | None:
@@ -43,7 +63,7 @@ class StreamingIngestPipeline:
 
     Attributes:
         embedding_model: Model used to embed the chunks.
-        streaming_read_files_use_case: Source of the raw documents.
+        read_use_cases: Readers that supply the raw documents, one per format.
         repository: Destination of the embedded chunks.
         splitter: Chunking strategy, or None for the production default.
     """
@@ -53,17 +73,34 @@ class StreamingIngestPipeline:
     def __init__(
         self,
         embedding_model: SentenceTransformer,
-        streaming_read_markdown_use_case: StreamingReadMarkdownFilesUseCase,
+        read_use_cases: Sequence[StreamingReadFilesUseCase],
         repository: AbstractDocumentRepository,
         splitter: TextSplitter | None = None,
     ):
         self.embedding_model = embedding_model
-        self.streaming_read_files_use_case = streaming_read_markdown_use_case
+        self.read_use_cases = read_use_cases
         self.repository = repository
         self.splitter = splitter
 
-    async def execute(self) -> IngestionSummary:
+    def count_files(self) -> int:
+        """Counts the files all the readers will try to ingest."""
+        return sum(use_case.count_files() for use_case in self.read_use_cases)
+
+    def _read_documents(
+        self, on_file_done: Callable[[], None] | None = None
+    ) -> Iterator[RawDocument]:
+        """Lazily reads the documents of every format, one reader after another."""
+        for use_case in self.read_use_cases:
+            yield from use_case.execute(on_file_done=on_file_done)
+
+    async def execute(
+        self, on_file_done: Callable[[], None] | None = None
+    ) -> IngestionSummary:
         """Runs the full ingestion.
+
+        Args:
+            on_file_done: Called, from the worker thread, once per file handled
+                (ingested or skipped). Pair it with 'count_files' for progress.
 
         Returns:
             Counts of the documents and chunks written.
@@ -76,7 +113,7 @@ class StreamingIngestPipeline:
 
         ingestion_id: uuid.UUID = uuid7()
         batches = stream_embedded_batches(
-            raw_docs=self.streaming_read_files_use_case.execute(),
+            raw_docs=self._read_documents(on_file_done),
             batch_size=self._BATCH_SIZE,
             embedding_model=self.embedding_model,
             splitter=self.splitter,

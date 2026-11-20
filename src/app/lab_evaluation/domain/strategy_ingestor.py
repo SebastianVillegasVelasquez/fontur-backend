@@ -14,9 +14,9 @@ from app.lab_evaluation.domain.strategies import (
 from app.lab_evaluation.presentation.schemas import StrategyEvaluation
 from app.rag.adapters.pgvector_adapter import PGVectorDocumentRepository
 from app.rag.domain.models import build_chunk_model
-from app.rag.use_cases.streaming_ingest_pipeline import StreamingIngestPipeline
-from app.rag.use_cases.streaming_read_markdown_files import (
-    StreamingReadMarkdownFilesUseCase,
+from app.rag.use_cases.streaming_ingest_pipeline import (
+    StreamingIngestPipeline,
+    build_file_readers,
 )
 
 logger = structlog.get_logger(__name__)
@@ -90,9 +90,7 @@ def build_run_ingestion(
             async with AsyncSession(engine, expire_on_commit=False) as session:
                 pipeline = StreamingIngestPipeline(
                     embedding_model=embedding_model,
-                    streaming_read_markdown_use_case=(
-                        StreamingReadMarkdownFilesUseCase(base_dir=DATA_DIR)
-                    ),
+                    read_use_cases=build_file_readers(DATA_DIR),
                     repository=PGVectorDocumentRepository(session=session, model=model),
                     splitter=value.strategy,
                 )
