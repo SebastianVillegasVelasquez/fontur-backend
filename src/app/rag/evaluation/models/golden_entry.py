@@ -14,6 +14,7 @@ class GoldenEntry:
     id: str
     question: str
     evidence: tuple[GoldenEntryEvidence, ...]
+    reference: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

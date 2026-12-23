@@ -35,6 +35,7 @@ def load_golden_set() -> list[GoldenEntry]:
                 id=data["id"],
                 question=data["question"],
                 evidence=tuple(GoldenEntryEvidence(**e) for e in data["evidence"]),
+                reference=data.get("reference"),
             )
         )
     return entries

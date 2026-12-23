@@ -12,4 +12,6 @@ class DraftEvidence(BaseModel):
 class DraftQuestion(BaseModel):
     id: str = Field(pattern=r"^q\d{3}$")
     question: str = Field(pattern=r"\S")
+    # Expected answer, needed by the metrics that compare against ground truth.
+    reference: str | None = Field(default=None, pattern=r"\S")
     evidence: tuple[DraftEvidence, ...]
