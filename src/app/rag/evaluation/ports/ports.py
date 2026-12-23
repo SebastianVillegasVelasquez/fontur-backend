@@ -1,5 +1,9 @@
+import uuid
 from collections.abc import Sequence
 from typing import Protocol
+
+from app.rag.evaluation.models.answer_scores import AnswerScores
+from app.rag.evaluation.models.orm import RagEvaluationResult, RagEvaluationRun
 
 
 class Corpus(Protocol):
@@ -53,3 +57,23 @@ class GoldenSetStore(Protocol):
             lines: Serialized lines, without trailing newline.
         """
         ...
+
+
+class AnswerJudge(Protocol):
+    """Scores the quality of an answer."""
+
+    async def score(
+        self, question: str, answer: str, contexts: list[str], reference: str
+    ) -> AnswerScores: ...
+
+
+class EvaluationRepository(Protocol):
+    """Storage of evaluation runs and their results."""
+
+    async def create_run(self, run: RagEvaluationRun) -> RagEvaluationRun: ...
+
+    async def get_run(self, run_id: uuid.UUID) -> RagEvaluationRun | None: ...
+
+    async def list_results(self, run_id: uuid.UUID) -> list[RagEvaluationResult]: ...
+
+    async def save_result(self, result: RagEvaluationResult) -> None: ...

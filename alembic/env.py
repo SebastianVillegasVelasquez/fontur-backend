@@ -2,6 +2,7 @@ from logging.config import fileConfig
 
 import app.lab_evaluation.domain.models
 import app.rag.domain.models
+import app.rag.evaluation.models.orm
 from alembic import context
 
 # this is the Alembic Config object, which provides
@@ -33,6 +34,8 @@ OWNED_TABLES = {
     "evaluation_catalog",
     "document_chunks",
     "chunking_strategy_feedback",
+    "rag_evaluation_runs",
+    "rag_evaluation_results",
 }
 
 
