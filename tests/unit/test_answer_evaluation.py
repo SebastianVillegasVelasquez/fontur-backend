@@ -216,6 +216,32 @@ def test_a_reference_answer_is_required(repository):
         asyncio.run(use_case(repository, COMPLETE).execute([entry], new_run()))
 
 
+def entries(count):
+    return [
+        GoldenEntry(id=f"q{n:03d}", question="?", evidence=(), reference="ref")
+        for n in range(1, count + 1)
+    ]
+
+
+@pytest.mark.parametrize(("limit", "evaluated"), [(None, 3), (2, 2), (10, 3)])
+def test_limit_bounds_the_questions_and_defaults_to_all(repository, limit, evaluated):
+    async def scenario():
+        run_id = await use_case(repository, COMPLETE).execute(
+            entries(3), new_run(), limit=limit
+        )
+        return await repository.list_results(run_id)
+
+    assert len(asyncio.run(scenario())) == evaluated
+
+
+@pytest.mark.parametrize("limit", [0, -1])
+def test_a_limit_below_one_is_rejected(repository, limit):
+    with pytest.raises(ValueError, match="limit"):
+        asyncio.run(
+            use_case(repository, COMPLETE).execute(entries(2), new_run(), limit=limit)
+        )
+
+
 class StubMetric:
     def __init__(self, value):
         self.value = value

@@ -3,6 +3,7 @@
 Run it with:
 
     python -m app.rag.scripts.run_answer_evaluation
+    python -m app.rag.scripts.run_answer_evaluation --limit 3
     python -m app.rag.scripts.run_answer_evaluation --resume <run_id>
 """
 
@@ -56,13 +57,20 @@ def format_averages(results: list[RagEvaluationResult]) -> str:
     return "\n".join(lines)
 
 
+def positive_int(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return number
+
+
 async def main(resume: uuid.UUID | None, limit: int | None) -> None:
     structlog.configure(
         wrapper_class=structlog.make_filtering_bound_logger(logging.CRITICAL),
         logger_factory=structlog.PrintLoggerFactory(file=sys.stderr),
     )
     config = get_config()
-    entries = load_golden_set()[:limit]
+    entries = load_golden_set()
     embedding_model = build_embedding_model(config, structlog.get_logger())
     run = RagEvaluationRun(
         id=uuid7(),
@@ -97,7 +105,9 @@ async def main(resume: uuid.UUID | None, limit: int | None) -> None:
             # Printed before the slow work so an interrupted run can be resumed.
             print(f"run {resume or run.id}", flush=True)
             print("id    faith  relev  prec   recall", flush=True)
-            run_id = await use_case.execute(entries, run, resume, on_result=show)
+            run_id = await use_case.execute(
+                entries, run, resume, on_result=show, limit=limit
+            )
             print(format_averages(await repository.list_results(run_id)))
     finally:
         await engine.dispose()
@@ -106,6 +116,8 @@ async def main(resume: uuid.UUID | None, limit: int | None) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--resume", type=uuid.UUID, help="run id to complete")
-    parser.add_argument("--limit", type=int, help="only the first N questions")
+    parser.add_argument(
+        "--limit", type=positive_int, help="only the first N questions (default: all)"
+    )
     arguments = parser.parse_args()
     asyncio.run(main(arguments.resume, arguments.limit))

@@ -55,6 +55,7 @@ class EvaluateAnswersUseCase:
         run: RagEvaluationRun,
         resume_run_id: uuid.UUID | None = None,
         on_result: Callable[[RagEvaluationResult], None] | None = None,
+        limit: int | None = None,
     ) -> uuid.UUID:
         """Evaluates the golden set, persisting one question at a time.
 
@@ -64,14 +65,20 @@ class EvaluateAnswersUseCase:
             resume_run_id: Run to complete. Questions that already have every
                 metric are skipped.
             on_result: Called after each result is saved.
+            limit: Evaluate only the first 'limit' entries, to save LLM quota.
+                All of them by default.
 
         Returns:
             Id of the run.
 
         Raises:
-            ValueError: If an entry lacks a reference, or the run to resume does
-                not exist or was made with another configuration.
+            ValueError: If 'limit' is lower than 1, an entry lacks a reference,
+                or the run to resume does not exist or was made with another
+                configuration.
         """
+        if limit is not None and limit < 1:
+            raise ValueError("limit must be at least 1")
+        entries = entries[:limit]
         missing = [entry.id for entry in entries if not entry.reference]
         if missing:
             raise ValueError(f"Questions without reference answer: {missing}")
