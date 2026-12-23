@@ -2,7 +2,10 @@ from pydantic import BaseModel, Field
 
 
 class DraftEvidence(BaseModel):
-    document_id: str = Field(pattern=r"^[^/\\\s][^/\\]*\.md$")
+    # Relative POSIX path of any format the ingestion reads.
+    document_id: str = Field(
+        pattern=r"^[^/\\\s][^/\\]*(?:/[^/\\]+)*\.(?i:md|docx|pdf)$"
+    )
     text: str = Field(min_length=2, pattern=r"^\S(?:[\s\S]*\S)?$")
 
 

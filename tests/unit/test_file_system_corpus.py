@@ -1,7 +1,12 @@
 import pytest
+from docx import Document
 
 from app.rag.evaluation.adapters.file_system_corpus import FileSystemCorpus
 from app.rag.evaluation.domain.exceptions import DocumentNotFoundError
+from app.rag.use_cases.streaming_read_markdown_files import (
+    StreamingReadMarkdownFilesUseCase,
+)
+from tests.unit.pdf_factory import PageSpec, build_pdf
 
 
 @pytest.fixture
@@ -21,11 +26,9 @@ def test_it_returns_the_text_of_the_document(base):
 
 
 def test_it_reads_exactly_like_the_ingestion_does(base):
-    raw = "Línea uno\r\nLínea dos\n  con espacios  \n".encode()
-    write(base, "doc.md", raw)
-    assert FileSystemCorpus(base).read("doc.md") == (base / "doc.md").read_text(
-        encoding="utf-8"
-    )
+    write(base, "doc.md", "\n\nLínea\x0c uno\r\nLínea dos  \n".encode())
+    (document,) = StreamingReadMarkdownFilesUseCase(base).execute()
+    assert FileSystemCorpus(base).read("doc.md") == document.content
 
 
 def test_crlf_is_translated_to_lf_like_the_ingestion(base):
@@ -38,9 +41,9 @@ def test_a_lone_cr_is_also_translated_to_lf(base):
     assert FileSystemCorpus(base).read("doc.md") == "uno\ndos"
 
 
-def test_surrounding_whitespace_of_the_content_is_not_trimmed(base):
+def test_surrounding_whitespace_is_trimmed_like_the_ingestion(base):
     write(base, "doc.md", b"\n  hola  \n\n")
-    assert FileSystemCorpus(base).read("doc.md") == "\n  hola  \n\n"
+    assert FileSystemCorpus(base).read("doc.md") == "hola"
 
 
 def test_a_utf8_bom_is_kept_because_the_ingestion_keeps_it_too(base):
@@ -92,14 +95,13 @@ def test_the_message_of_the_error_names_the_document(base):
     [
         "../secreto.md",
         "..\\secreto.md",
-        "sub/doc.md",
         "sub\\doc.md",
         "./doc.md",
         "..",
         ".",
     ],
 )
-def test_ids_with_separators_or_dots_are_rejected(base, bad):
+def test_ids_that_are_not_a_discovered_document_are_rejected(base, bad):
     write(base, "doc.md", b"hola")
     with pytest.raises(DocumentNotFoundError):
         FileSystemCorpus(base).read(bad)
@@ -118,11 +120,23 @@ def test_an_absolute_path_is_rejected_even_if_the_file_exists(base, tmp_path):
         FileSystemCorpus(base).read(str(outside))
 
 
-def test_a_file_in_a_subfolder_is_not_reachable(base):
+def test_a_file_in_a_subfolder_is_read_by_its_relative_path(base):
     (base / "sub").mkdir()
     write(base / "sub", "doc.md", b"hola")
-    with pytest.raises(DocumentNotFoundError):
-        FileSystemCorpus(base).read("sub/doc.md")
+    assert FileSystemCorpus(base).read("sub/doc.md") == "hola"
+
+
+def test_a_word_document_is_read_as_the_ingestion_extracts_it(base):
+    document = Document()
+    document.add_heading("Titulo", 1)
+    document.add_paragraph("Hola mundo")
+    document.save(base / "doc.docx")
+    assert FileSystemCorpus(base).read("doc.docx") == "# Titulo\n\nHola mundo"
+
+
+def test_a_pdf_is_read_through_the_pdf_reader(base):
+    write(base, "doc.pdf", build_pdf([PageSpec(before=["Hola mundo"])]))
+    assert FileSystemCorpus(base).read("doc.pdf") == "Hola mundo"
 
 
 def test_a_symlink_that_points_outside_is_rejected(base, tmp_path):
@@ -141,7 +155,7 @@ def test_a_null_byte_in_the_id_is_rejected_cleanly(base):
         FileSystemCorpus(base).read("doc\x00.md")
 
 
-def test_a_file_that_is_not_utf8_raises_the_decoding_error(base):
+def test_a_file_the_ingestion_skips_is_not_found(base):
     write(base, "roto.md", b"\xff\xfe\x00 no es utf-8 \xc3")
-    with pytest.raises(UnicodeDecodeError):
+    with pytest.raises(DocumentNotFoundError):
         FileSystemCorpus(base).read("roto.md")

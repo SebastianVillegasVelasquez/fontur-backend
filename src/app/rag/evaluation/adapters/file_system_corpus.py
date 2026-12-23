@@ -1,62 +1,42 @@
 from pathlib import Path
 
 from app.rag.evaluation.domain.exceptions import DocumentNotFoundError
-
-# The corpus is flat: an id is a bare file name. Separators and ":" also rule out
-# absolute paths, drive-relative paths and NTFS alternate data streams on Windows.
-_FORBIDDEN_CHARS = frozenset("/\\:\x00")
-_FORBIDDEN_NAMES = frozenset({".", ".."})
+from app.rag.use_cases.streaming_ingest_pipeline import build_file_readers
 
 
 class FileSystemCorpus:
-    """Corpus backed by a flat folder of files."""
+    """Corpus that serves the documents exactly as the ingestion reads them.
 
-    __slots__ = "path"
+    Evidence offsets are compared with chunk offsets, so the text comes from the
+    ingestion readers: same formats, cleaning and document ids.
+    """
+
+    __slots__ = ("path",)
 
     def __init__(self, path: str | Path):
         self.path = Path(path)
 
     def read(self, document_id: str) -> str:
-        """Reads a document as UTF-8 text.
+        """Returns the text of a document as the ingestion sees it.
 
         Args:
-            document_id: File name of the document.
+            document_id: Path relative to the corpus folder, in POSIX form.
 
         Returns:
             The document content.
 
         Raises:
-            DocumentNotFoundError: If the document does not exist or the id is
-                not a bare file name inside the corpus folder.
+            DocumentNotFoundError: If no readable document has that id, or it
+                is a link that points outside the folder.
+            DirectoryNotExists: If the corpus folder does not exist.
         """
-        document_path = self._locate(document_id)
-        # Same read as the ingestion, so character offsets match exactly.
-        return document_path.read_text(encoding="utf-8")
-
-    def _locate(self, document_id: str) -> Path:
-        """Resolves an id to a file inside the corpus folder.
-
-        Raises:
-            DocumentNotFoundError: If the id is unsafe or no such file exists.
-        """
-        # One error for every rejection, so callers cannot tell
-        # "does not exist" apart from "not allowed".
-        not_found = DocumentNotFoundError(
+        for reader in build_file_readers(self.path):
+            document = reader.find(document_id)
+            if document is not None and self._is_inside(document.file_path):
+                return document.content
+        raise DocumentNotFoundError(
             f"Document {document_id!r} was not found in {self.path}"
         )
 
-        if (
-            not document_id.strip()
-            or document_id in _FORBIDDEN_NAMES
-            or any(char in _FORBIDDEN_CHARS for char in document_id)
-        ):
-            raise not_found
-
-        base = self.path.resolve()
-        candidate = (base / document_id).resolve()
-
-        # resolve() follows symlinks: a link pointing outside the folder ends up
-        # with a different parent and is rejected here.
-        if candidate.parent != base or not candidate.is_file():
-            raise not_found
-        return candidate
+    def _is_inside(self, file_path: str) -> bool:
+        return Path(file_path).resolve().is_relative_to(self.path.resolve())

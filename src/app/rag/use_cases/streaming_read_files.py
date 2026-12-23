@@ -69,20 +69,49 @@ class StreamingReadFilesUseCase(abc.ABC):
             if not self._is_candidate(file_path):
                 continue
 
-            content = self._read_clean_text(file_path)
-            if content is not None:
-                yield RawDocument(
-                    file_path=str(file_path),
-                    content=content,
-                    metadata={
-                        "file_name": file_path.name,
-                        "source_type": self.source_type,
-                        "document_id": file_path.relative_to(self.base_dir).as_posix(),
-                    },
-                )
+            document = self._read_document(file_path)
+            if document is not None:
+                yield document
 
             if on_file_done:
                 on_file_done()
+
+    def find(self, document_id: str) -> RawDocument | None:
+        """Reads only the document with the given id, as 'execute' would.
+
+        The id is compared with the discovered files and never turned into a
+        path, so it cannot reach anything outside the base directory.
+
+        Args:
+            document_id: Path relative to the base directory, in POSIX form.
+
+        Returns:
+            The document, or None if there is no such file of this format or it
+            would be skipped.
+        """
+        for file_path in self._walk(self.base_dir):
+            if self._document_id(file_path) == document_id and self._is_candidate(
+                file_path
+            ):
+                return self._read_document(file_path)
+        return None
+
+    def _document_id(self, file_path: Path) -> str:
+        return file_path.relative_to(self.base_dir).as_posix()
+
+    def _read_document(self, file_path: Path) -> RawDocument | None:
+        content = self._read_clean_text(file_path)
+        if content is None:
+            return None
+        return RawDocument(
+            file_path=str(file_path),
+            content=content,
+            metadata={
+                "file_name": file_path.name,
+                "source_type": self.source_type,
+                "document_id": self._document_id(file_path),
+            },
+        )
 
     @staticmethod
     def _walk(root: Path) -> Iterator[Path]:

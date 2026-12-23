@@ -112,6 +112,15 @@ def test_evidence_must_be_a_list():
 # --- Evidence fields ----------------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    "document_id", ["guia.docx", "manual.PDF", "modulo 1/unidad/tema.md"]
+)
+def test_any_ingested_format_and_subfolder_is_a_valid_document_id(document_id):
+    evidence = [{"document_id": document_id, "text": "algo"}]
+    result = parse_draft(draft(question(evidence=evidence)))
+    assert result[0].evidence[0].document_id == document_id
+
+
 @pytest.mark.parametrize("bad", ["", "   ", "notas.txt", "sin_extension", 5, None])
 def test_invalid_document_id_is_rejected(bad):
     evidence = [{"document_id": bad, "text": "algo"}]
