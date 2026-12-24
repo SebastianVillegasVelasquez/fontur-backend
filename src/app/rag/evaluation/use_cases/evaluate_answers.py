@@ -7,6 +7,7 @@ from sentence_transformers import CrossEncoder, SentenceTransformer
 
 from app.core.exceptions import NoRelevantContextError
 from app.rag.domain.embedding import embed_query
+from app.rag.domain.models import DocumentChunk
 from app.rag.domain.ports import AbstractDocumentRepository
 from app.rag.domain.prompts import build_messages
 from app.rag.domain.retriever import rerank_chunks, search_top_k_embeddings
@@ -115,7 +116,8 @@ class EvaluateAnswersUseCase:
     async def _evaluate(
         self, entry: GoldenEntry, run: RagEvaluationRun, run_id: uuid.UUID
     ) -> RagEvaluationResult:
-        contexts = await self._retrieve(entry.question, run)
+        chunks = await self._retrieve(entry.question, run)
+        contexts = [chunk.content for chunk in chunks]
         completion = await self.llm.chat.completions.create(
             model=run.llm_model,
             messages=build_messages(query=entry.question, context=contexts),
@@ -134,6 +136,7 @@ class EvaluateAnswersUseCase:
             reference=entry.reference,
             answer=answer,
             contexts=contexts,
+            context_sources=[chunk.metadata["document_id"] for chunk in chunks],
             faithfulness=scores.faithfulness,
             answer_relevancy=scores.answer_relevancy,
             context_precision=scores.context_precision,
@@ -141,7 +144,9 @@ class EvaluateAnswersUseCase:
             error=scores.error,
         )
 
-    async def _retrieve(self, question: str, run: RagEvaluationRun) -> list[str]:
+    async def _retrieve(
+        self, question: str, run: RagEvaluationRun
+    ) -> list[DocumentChunk]:
         embedding = await asyncio.to_thread(
             embed_query, embedding_model=self.embedding_model, query=question
         )
@@ -149,7 +154,7 @@ class EvaluateAnswersUseCase:
             query_embeddings=embedding, top_k=run.top_k, repository=self.chunks
         )
         try:
-            reranked = await asyncio.to_thread(
+            return await asyncio.to_thread(
                 rerank_chunks,
                 chunks=candidates,
                 query=question,
@@ -159,4 +164,3 @@ class EvaluateAnswersUseCase:
             )
         except NoRelevantContextError:
             return []
-        return [chunk.content for chunk in reranked]

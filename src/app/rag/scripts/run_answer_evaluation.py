@@ -12,8 +12,10 @@ import asyncio
 import logging
 import sys
 import uuid
+from datetime import UTC, datetime
 
 import structlog
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid6 import uuid7
 
@@ -25,6 +27,10 @@ from app.core.models import (
     build_reranker_model,
 )
 from app.rag.adapters.pgvector_adapter import PGVectorDocumentRepository
+from app.rag.evaluation.adapters.jsonl_golden_set import (
+    golden_set_version,
+    load_golden_set,
+)
 from app.rag.evaluation.adapters.ragas_answer_judge import (
     E5RagasEmbedding,
     RagasAnswerJudge,
@@ -38,7 +44,6 @@ from app.rag.evaluation.use_cases.evaluate_answers import (
     METRICS,
     EvaluateAnswersUseCase,
 )
-from app.rag.scripts.run_evaluation import load_golden_set
 
 
 def format_row(result: RagEvaluationResult) -> str:
@@ -64,6 +69,16 @@ def positive_int(value: str) -> int:
     return number
 
 
+async def close_run(session: AsyncSession, run_id: uuid.UUID, status: str) -> None:
+    """Records how the run ended, so the operators console can show it."""
+    await session.execute(
+        update(RagEvaluationRun)
+        .where(RagEvaluationRun.id == run_id)
+        .values(status=status, finished_at=datetime.now(UTC))
+    )
+    await session.commit()
+
+
 async def main(resume: uuid.UUID | None, limit: int | None) -> None:
     structlog.configure(
         wrapper_class=structlog.make_filtering_bound_logger(logging.CRITICAL),
@@ -80,6 +95,8 @@ async def main(resume: uuid.UUID | None, limit: int | None) -> None:
         top_k=5,
         top_n=config.RERANKER_TOP_N,
         similarity_cutoff=config.RERANK_SIMILARITY_CUTOFF,
+        dataset_version=golden_set_version(),
+        question_count=len(entries[:limit]),
     )
     engine = build_async_engine(config=config)
 
@@ -105,9 +122,15 @@ async def main(resume: uuid.UUID | None, limit: int | None) -> None:
             # Printed before the slow work so an interrupted run can be resumed.
             print(f"run {resume or run.id}", flush=True)
             print("id    faith  relev  prec   recall", flush=True)
-            run_id = await use_case.execute(
-                entries, run, resume, on_result=show, limit=limit
-            )
+            try:
+                run_id = await use_case.execute(
+                    entries, run, resume, on_result=show, limit=limit
+                )
+            except BaseException:
+                await session.rollback()
+                await close_run(session, resume or run.id, "failed")
+                raise
+            await close_run(session, run_id, "completed")
             print(format_averages(await repository.list_results(run_id)))
     finally:
         await engine.dispose()

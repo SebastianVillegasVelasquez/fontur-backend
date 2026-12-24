@@ -3,13 +3,31 @@ import uuid
 from sqlalchemy import JSON, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.jobs import JobMixin
 from app.core.shared import BaseORMModel
+from app.rag.domain.ingestion import CHUNK_OVERLAP, CHUNK_SIZE
 
 
-class RagEvaluationRun(BaseORMModel):
-    """One evaluation of the golden set, with the configuration it measured."""
+class RagEvaluationRun(JobMixin, BaseORMModel):
+    """One evaluation of the golden set, with the configuration it measured.
+
+    Attributes:
+        status: 'running' by default, so only the runs queued by the operators
+            console are taken by the runner.
+        configuration_id: Chunking configuration whose table was searched.
+        dataset_version: Fingerprint of the golden set, None in runs made before
+            it was recorded.
+        question_count: Questions the run has to answer.
+    """
 
     __tablename__ = "rag_evaluation_runs"
+
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="running")
+    configuration_id: Mapped[str] = mapped_column(
+        String(64), nullable=False, default=f"recursive-{CHUNK_SIZE}-{CHUNK_OVERLAP}"
+    )
+    dataset_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    question_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     llm_model: Mapped[str] = mapped_column(String(100), nullable=False)
     embedding_model: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -38,6 +56,8 @@ class RagEvaluationResult(BaseORMModel):
     reference: Mapped[str] = mapped_column(Text, nullable=False)
     answer: Mapped[str] = mapped_column(Text, nullable=False)
     contexts: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    # Document of each context. None in results stored before it was recorded.
+    context_sources: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     faithfulness: Mapped[float | None] = mapped_column(Float, nullable=True)
     answer_relevancy: Mapped[float | None] = mapped_column(Float, nullable=True)
     context_precision: Mapped[float | None] = mapped_column(Float, nullable=True)

@@ -9,36 +9,19 @@ import asyncio
 import logging
 import sys
 
-import orjson
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_config
 from app.core.database import build_async_engine
 from app.core.models import build_embedding_model, build_reranker_model
-from app.core.utils import JSONL_PATH
 from app.rag.adapters.pgvector_adapter import PGVectorDocumentRepository
-from app.rag.evaluation.models.golden_entry import GoldenEntry, GoldenEntryEvidence
+from app.rag.evaluation.adapters.jsonl_golden_set import load_golden_set
 from app.rag.evaluation.use_cases.evaluate_retrieval import (
     EvaluateRetrievalUseCase,
     RetrievalReport,
     StageMetrics,
 )
-
-
-def load_golden_set() -> list[GoldenEntry]:
-    entries = []
-    for line in JSONL_PATH.read_text(encoding="utf-8").splitlines():
-        data = orjson.loads(line)
-        entries.append(
-            GoldenEntry(
-                id=data["id"],
-                question=data["question"],
-                evidence=tuple(GoldenEntryEvidence(**e) for e in data["evidence"]),
-                reference=data.get("reference"),
-            )
-        )
-    return entries
 
 
 def format_report(report: RetrievalReport) -> str:

@@ -10,6 +10,7 @@ _UPDATABLE = (
     "reference",
     "answer",
     "contexts",
+    "context_sources",
     "faithfulness",
     "answer_relevancy",
     "context_precision",
