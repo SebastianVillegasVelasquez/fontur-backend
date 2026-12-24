@@ -12,7 +12,6 @@ _bearer = HTTPBearer(auto_error=False, scheme_name="operatorKey")
 
 OPERATOR_RESPONSES: dict[int | str, dict[str, Any]] = {
     401: {"model": DetailResponse, "description": "Missing or wrong operator key."},
-    503: {"model": DetailResponse, "description": "The server has no operator key."},
 }
 
 
@@ -23,13 +22,13 @@ def require_operator(
     """Lets the request through only with the shared operator key.
 
     Raises:
-        HTTPException: 503 if the server has no key configured, so the routes are
-            closed by default, and 401 if the key is missing or wrong.
+        HTTPException: 401 if the key is missing or wrong. A server without a key
+            rejects every request in the same way, to not reveal its configuration.
     """
-    if not config.OPS_API_KEY:
-        raise HTTPException(503, "OPS_API_KEY is not configured on the server")
+    expected = config.OPS_API_KEY or ""
     received = credentials.credentials if credentials else ""
-    if not hmac.compare_digest(received.encode(), config.OPS_API_KEY.encode()):
+    matches = hmac.compare_digest(received.encode(), expected.encode())
+    if not expected or not matches:
         raise HTTPException(
             401, "Invalid operator key", headers={"WWW-Authenticate": "Bearer"}
         )

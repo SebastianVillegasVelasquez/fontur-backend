@@ -30,7 +30,6 @@ router = APIRouter(
         **problem_responses(
             _401="Missing or wrong operator key.",
             _422="Invalid parameters.",
-            _503="The server has no operator key.",
         ),
         "default": {"model": Problem, "description": "Error."},
     },

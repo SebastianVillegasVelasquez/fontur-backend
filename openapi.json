@@ -75,16 +75,6 @@
                 }
               }
             }
-          },
-          "503": {
-            "description": "The server has no operator key.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DetailResponse"
-                }
-              }
-            }
           }
         },
         "security": [
@@ -157,16 +147,6 @@
           },
           "401": {
             "description": "Missing or wrong operator key.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DetailResponse"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The server has no operator key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -296,16 +276,6 @@
                 }
               }
             }
-          },
-          "503": {
-            "description": "The server has no operator key.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DetailResponse"
-                }
-              }
-            }
           }
         },
         "security": [
@@ -387,16 +357,6 @@
           },
           "422": {
             "description": "Invalid parameters.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The server has no operator key.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -498,16 +458,6 @@
               }
             }
           },
-          "503": {
-            "description": "The server has no operator key.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "default": {
             "description": "Error.",
             "content": {
@@ -564,16 +514,6 @@
           },
           "422": {
             "description": "Invalid parameters.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The server has no operator key.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -651,16 +591,6 @@
           },
           "422": {
             "description": "Invalid parameters.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The server has no operator key.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -793,16 +723,6 @@
               }
             }
           },
-          "503": {
-            "description": "The server has no operator key.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "default": {
             "description": "Error.",
             "content": {
@@ -873,16 +793,6 @@
           },
           "422": {
             "description": "Invalid parameters.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The server has no operator key.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -978,16 +888,6 @@
               }
             }
           },
-          "503": {
-            "description": "The server has no operator key.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "default": {
             "description": "Error.",
             "content": {
@@ -1059,16 +959,6 @@
               }
             }
           },
-          "503": {
-            "description": "The server has no operator key.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "default": {
             "description": "Error.",
             "content": {
@@ -1117,16 +1007,6 @@
           },
           "422": {
             "description": "Invalid parameters.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The server has no operator key.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1203,16 +1083,6 @@
           },
           "422": {
             "description": "Invalid name, or a file without readable text.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The server has no operator key.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1346,16 +1216,6 @@
               }
             }
           },
-          "503": {
-            "description": "The server has no operator key.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "default": {
             "description": "Error.",
             "content": {
@@ -1440,16 +1300,6 @@
           },
           "422": {
             "description": "Invalid parameters.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The server has no operator key.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1546,16 +1396,6 @@
               }
             }
           },
-          "503": {
-            "description": "The server has no operator key.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "default": {
             "description": "Error.",
             "content": {
@@ -1644,16 +1484,6 @@
               }
             }
           },
-          "503": {
-            "description": "The server has no operator key.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "default": {
             "description": "Error.",
             "content": {
@@ -1707,16 +1537,6 @@
           },
           "422": {
             "description": "Invalid parameters.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The server has no operator key.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1804,16 +1624,6 @@
               }
             }
           },
-          "503": {
-            "description": "The server has no operator key.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "default": {
             "description": "Error.",
             "content": {
@@ -1875,16 +1685,6 @@
           },
           "422": {
             "description": "Invalid parameters.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The server has no operator key.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1962,16 +1762,6 @@
           },
           "422": {
             "description": "Invalid parameters.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The server has no operator key.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2061,16 +1851,6 @@
               }
             }
           },
-          "503": {
-            "description": "The server has no operator key.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "default": {
             "description": "Error.",
             "content": {
@@ -2140,16 +1920,6 @@
           },
           "422": {
             "description": "Invalid parameters.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The server has no operator key.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2245,16 +2015,6 @@
               }
             }
           },
-          "503": {
-            "description": "The server has no operator key.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "default": {
             "description": "Error.",
             "content": {
@@ -2318,16 +2078,6 @@
           },
           "422": {
             "description": "Invalid parameters.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The server has no operator key.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2415,16 +2165,6 @@
               }
             }
           },
-          "503": {
-            "description": "The server has no operator key.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "default": {
             "description": "Error.",
             "content": {
@@ -2472,16 +2212,6 @@
           },
           "422": {
             "description": "Invalid parameters.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The server has no operator key.",
             "content": {
               "application/problem+json": {
                 "schema": {

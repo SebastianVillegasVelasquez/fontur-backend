@@ -40,9 +40,16 @@ def test_a_missing_or_wrong_key_is_rejected(method, path, header):
 
 @pytest.mark.parametrize(("method", "path"), PROTECTED)
 @pytest.mark.parametrize("key", [None, ""])
-def test_without_a_configured_key_the_routes_are_closed(method, path, key):
-    headers = {"Authorization": "Bearer "}
-    assert client(key).request(method, path, headers=headers).status_code == 503
+@pytest.mark.parametrize("header", ["Bearer ", "Bearer any"])
+def test_a_server_without_a_key_answers_as_if_it_were_wrong(method, path, key, header):
+    def answer(configured):
+        response = client(configured).request(
+            method, path, headers={"Authorization": header}
+        )
+        return response.status_code, response.json(), response.headers
+
+    assert answer(key)[0] == 401
+    assert answer(key) == answer("secret")
 
 
 def test_the_right_key_opens_the_console():
