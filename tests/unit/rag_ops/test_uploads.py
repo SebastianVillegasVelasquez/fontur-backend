@@ -1,6 +1,7 @@
 import os
 import uuid
 
+import numpy as np
 import pytest
 
 from app.rag.domain.models import DocumentChunk
@@ -70,3 +71,11 @@ def test_the_overlap_is_measured_from_the_positions(start, expected):
     ]
     assert overlap_with_previous(chunks, 0) == 0
     assert overlap_with_previous(chunks, 1) == expected
+
+
+def test_a_draft_can_be_discarded_while_it_is_searched(tmp_path):
+    store = DraftStore(tmp_path)
+    draft = store.create("guia.md", b"# Guia")
+    store.discard(draft)
+    draft.save_vectors("recursive-256-20", np.zeros((1, 2)))
+    assert draft.load_vectors("recursive-256-20") is None

@@ -1,5 +1,6 @@
 import shutil
 import uuid
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -56,7 +57,9 @@ class Draft:
         return np.load(path) if path.is_file() else None
 
     def save_vectors(self, configuration_id: str, vectors: np.ndarray) -> None:
-        np.save(self.directory / "vectors" / f"{configuration_id}.npy", vectors)
+        # The draft may be indexed or discarded while a slow search is running.
+        with suppress(FileNotFoundError):
+            np.save(self.directory / "vectors" / f"{configuration_id}.npy", vectors)
 
 
 class DraftStore:
