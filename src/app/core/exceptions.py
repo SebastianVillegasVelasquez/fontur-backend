@@ -26,5 +26,13 @@ class DirectoryNotExists(IngestionException):
     """Directory does not exist during the loop"""
 
 
+class UnreadableDocumentError(IngestionException):
+    """The file is corrupt or is not what its extension says"""
+
+
+class DocumentWithoutTextError(IngestionException):
+    """The file has no text, for example a scanned PDF"""
+
+
 class IngestionAlreadyRunningError(IngestionException):
     """Another ingestion run currently holds the ingestion lock"""
