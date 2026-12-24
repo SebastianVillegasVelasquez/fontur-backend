@@ -1163,6 +1163,520 @@
         ]
       }
     },
+    "/api/v1/ops/uploads": {
+      "post": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Read a document without indexing it",
+        "operationId": "create_upload_api_v1_ops_uploads_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_upload_api_v1_ops_uploads_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadDraft"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid name, or a file without readable text.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file is larger than 20 MB.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Only .md, .docx and .pdf files are supported.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ops/uploads/{upload_id}/chunks": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Chunks of a configuration",
+        "operationId": "preview_chunks_api_v1_ops_uploads__upload_id__chunks_get",
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Upload Id"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "configuration_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Configuration Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChunkPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The draft does not exist or has expired.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ops/uploads/{upload_id}/probe": {
+      "post": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Search only in the chunks of the draft",
+        "operationId": "probe_upload_api_v1_ops_uploads__upload_id__probe_post",
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProbeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProbeResult"
+                  },
+                  "title": "Response Probe Upload Api V1 Ops Uploads  Upload Id  Probe Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The draft does not exist or has expired.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ops/uploads/{upload_id}/commit": {
+      "post": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Save the document and index it",
+        "operationId": "commit_upload_api_v1_ops_uploads__upload_id__commit_post",
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestionJobResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The draft does not exist or has expired.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "There is a file with the same name; confirm 'replace'.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ops/uploads/{upload_id}": {
+      "delete": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Discard a draft",
+        "operationId": "discard_upload_api_v1_ops_uploads__upload_id__delete",
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The draft does not exist or has expired.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ops/session": {
       "get": {
         "tags": [
@@ -1386,6 +1900,132 @@
   },
   "components": {
     "schemas": {
+      "Body_create_upload_api_v1_ops_uploads_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_create_upload_api_v1_ops_uploads_post"
+      },
+      "ChunkItem": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "token_count": {
+            "type": "integer",
+            "title": "Token Count"
+          },
+          "overlap_chars": {
+            "type": "integer",
+            "title": "Overlap Chars",
+            "description": "Characters at the start repeated from the previous chunk."
+          },
+          "is_truncated": {
+            "type": "boolean",
+            "title": "Is Truncated",
+            "description": "The embedding model ignores the end of the chunk."
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "text",
+          "token_count",
+          "overlap_chars",
+          "is_truncated"
+        ],
+        "title": "ChunkItem"
+      },
+      "ChunkPreview": {
+        "properties": {
+          "stats": {
+            "$ref": "#/components/schemas/ChunkStats"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChunkItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stats",
+          "items"
+        ],
+        "title": "ChunkPreview"
+      },
+      "ChunkStats": {
+        "properties": {
+          "chunk_count": {
+            "type": "integer",
+            "title": "Chunk Count"
+          },
+          "average_tokens": {
+            "type": "integer",
+            "title": "Average Tokens"
+          },
+          "min_tokens": {
+            "type": "integer",
+            "title": "Min Tokens"
+          },
+          "max_tokens": {
+            "type": "integer",
+            "title": "Max Tokens"
+          },
+          "truncated_count": {
+            "type": "integer",
+            "title": "Truncated Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_count",
+          "average_tokens",
+          "min_tokens",
+          "max_tokens",
+          "truncated_count"
+        ],
+        "title": "ChunkStats"
+      },
+      "CommitRequest": {
+        "properties": {
+          "configuration_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Configuration Ids"
+          },
+          "replace": {
+            "type": "boolean",
+            "title": "Replace",
+            "description": "Confirms overwriting a file with the same name.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "configuration_ids"
+        ],
+        "title": "CommitRequest"
+      },
       "ConfigurationSummary": {
         "properties": {
           "id": {
@@ -2223,6 +2863,59 @@
         ],
         "title": "OpsSummary"
       },
+      "ProbeRequest": {
+        "properties": {
+          "configuration_id": {
+            "type": "string",
+            "title": "Configuration Id"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Query"
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "default": 3
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "configuration_id",
+          "query"
+        ],
+        "title": "ProbeRequest"
+      },
+      "ProbeResult": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "Cosine similarity, before reranking."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "score",
+          "text"
+        ],
+        "title": "ProbeResult"
+      },
       "Problem": {
         "properties": {
           "type": {
@@ -2273,6 +2966,25 @@
           "cancelled"
         ],
         "title": "QueryTotals"
+      },
+      "SimilarDocument": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "similarity": {
+            "type": "number",
+            "title": "Similarity",
+            "description": "Share of the chunks that are already in this document."
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "similarity"
+        ],
+        "title": "SimilarDocument"
       },
       "SourceResponse": {
         "properties": {
@@ -2353,6 +3065,73 @@
         ],
         "title": "StrategyFeedBackRequest",
         "description": "Strategy option feedback."
+      },
+      "UploadDraft": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "character_count": {
+            "type": "integer",
+            "title": "Character Count"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count",
+            "description": "Only for PDF files."
+          },
+          "replaces_existing": {
+            "type": "boolean",
+            "title": "Replaces Existing"
+          },
+          "similar_documents": {
+            "items": {
+              "$ref": "#/components/schemas/SimilarDocument"
+            },
+            "type": "array",
+            "title": "Similar Documents"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "filename",
+          "document_id",
+          "size_bytes",
+          "character_count",
+          "page_count",
+          "replaces_existing",
+          "similar_documents",
+          "expires_at"
+        ],
+        "title": "UploadDraft",
+        "description": "A file already read, but not indexed."
       },
       "ValidationError": {
         "properties": {

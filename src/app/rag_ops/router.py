@@ -17,6 +17,7 @@ from app.rag_ops.schemas import (
 )
 from app.rag_ops.security import require_operator
 from app.rag_ops.summary import build_summary
+from app.rag_ops.uploads.router import router as uploads_router
 
 Session = Annotated[AsyncSession, Depends(get_async_session)]
 
@@ -37,6 +38,7 @@ router = APIRouter(
 
 router.include_router(ingestion_router)
 router.include_router(index_health_router)
+router.include_router(uploads_router)
 
 
 @router.get("/session", summary="Check the operator key")

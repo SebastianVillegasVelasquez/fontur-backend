@@ -1,5 +1,7 @@
+import tempfile
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 import structlog
@@ -19,6 +21,7 @@ from app.rag_ops.ingestion.queue import IngestionQueue
 from app.rag_ops.ingestion.source import DocumentSource
 from app.rag_ops.query_recorder import QueryRecorder
 from app.rag_ops.runner import JobRunner
+from app.rag_ops.uploads.store import DraftStore
 
 
 @asynccontextmanager
@@ -66,6 +69,7 @@ async def lifespan(app: FastAPI):
     await seed_evaluation_catalog(engine=app.state.async_engine)
     app.state.query_recorder = QueryRecorder(engine=app.state.async_engine)
     app.state.document_source = DocumentSource(DATA_DIR)
+    app.state.draft_store = DraftStore(Path(tempfile.gettempdir()) / "fontur-uploads")
     job_runner = JobRunner(
         engine=app.state.async_engine,
         queues=[

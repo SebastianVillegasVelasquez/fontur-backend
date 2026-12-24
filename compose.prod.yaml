@@ -19,6 +19,9 @@ services:
       - "8000"
     env_file:
       - .env
+    volumes:
+      # Documents of the index. The console adds the uploaded ones here.
+      - fontur_data:/app/src/app/data
     networks:
       - fontur-network
     depends_on:
@@ -50,4 +53,5 @@ networks:
     driver: bridge
 
 volumes:
+  fontur_data:
   fontur_pgdata:
