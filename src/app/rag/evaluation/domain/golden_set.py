@@ -169,7 +169,12 @@ def build_golden_entry(
     if issues:
         raise GoldenSetBuildError(issues=issues)
 
-    return GoldenEntry(id=draft.id, question=draft.question, evidence=tuple(located))
+    return GoldenEntry(
+        id=draft.id,
+        question=draft.question,
+        evidence=tuple(located),
+        reference=draft.reference,
+    )
 
 
 def _build_golden_evidence(
@@ -205,4 +210,6 @@ def entry_to_jsonl_line(entry: GoldenEntry) -> str:
         schema version.
     """
     line = {"schema_version": 1, **asdict(entry)}
+    if entry.reference is None:
+        del line["reference"]
     return orjson.dumps(line).decode("utf-8")
