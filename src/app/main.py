@@ -16,6 +16,8 @@ from app.core.schemas import StatusResponse
 from app.lab_evaluation.presentation.router import router as lab_router
 from app.rag.evaluation.presentation.router import router as eval_router
 from app.rag.presentation.router import router as rag_router
+from app.rag_ops.problems import register_problem_handlers
+from app.rag_ops.router import router as ops_router
 
 # Both live under /api/v1, the only prefix the reverse proxy sends to the backend.
 _docs_enabled = get_config().ENABLE_API_DOCS
@@ -68,3 +70,5 @@ app.include_router(eval_router, prefix="/api/v1")
 # Exceptions
 app.include_router(rag_router, prefix="/api/v1")
 app.include_router(lab_router, prefix="/api/v1")
+app.include_router(ops_router, prefix="/api/v1")
+register_problem_handlers(app)

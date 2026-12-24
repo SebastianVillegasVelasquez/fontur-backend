@@ -13,6 +13,7 @@ from app.rag.presentation.dependencies import (
 )
 from app.rag.use_cases.answer_query import AnswerQueryUseCase
 from app.rag.use_cases.streaming_ingest_pipeline import StreamingIngestPipeline
+from app.rag_ops.security import OPERATOR_RESPONSES, require_operator
 
 router = APIRouter(prefix="/rag", tags=["rag"])
 
@@ -36,8 +37,10 @@ async def answer_query(
     path="/ingest",
     status_code=200,
     summary="Ingest documents",
+    dependencies=[Depends(require_operator)],
     responses={
-        409: {"model": DetailResponse, "description": "An ingestion is running."}
+        **OPERATOR_RESPONSES,
+        409: {"model": DetailResponse, "description": "An ingestion is running."},
     },
 )
 async def ingest_documents(

@@ -30,7 +30,7 @@ def stream_chunks_from_docs(
     Yields:
         One DocumentChunk at a time, without embedding.
     """
-    splitter = splitter or _build_text_splitter()
+    splitter = splitter or build_text_splitter()
 
     for raw_doc in raw_docs:
         for split in _split_document(raw_doc=raw_doc, splitter=splitter):
@@ -77,7 +77,7 @@ def stream_embedded_batches(
         )
 
 
-def _build_text_splitter() -> RecursiveCharacterTextSplitter:
+def build_text_splitter() -> RecursiveCharacterTextSplitter:
     """Builds the splitter used for every document of an ingestion run."""
     return RecursiveCharacterTextSplitter(
         chunk_size=CHUNK_SIZE,
