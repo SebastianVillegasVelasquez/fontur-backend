@@ -1,0 +1,560 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Fontur Tutor API",
+    "description": "Virtual tutor of the PCTUR training program.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health Check",
+        "operationId": "health_check_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluation/health": {
+      "get": {
+        "tags": [
+          "evaluation"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_v1_evaluation_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluation/": {
+      "post": {
+        "tags": [
+          "evaluation"
+        ],
+        "summary": "Generate the golden set from the draft questions.",
+        "operationId": "evaluate_rag_against_golden_set_api_v1_evaluation__post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rag": {
+      "post": {
+        "tags": [
+          "rag"
+        ],
+        "summary": "Perform RAG",
+        "operationId": "answer_query_api_v1_rag_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string",
+                "title": "Query"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The answer, streamed as it is generated.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rag/ingest": {
+      "post": {
+        "tags": [
+          "rag"
+        ],
+        "summary": "Ingest documents",
+        "description": "Ingests the markdown documents, or fails with 409 if a run is in progress.",
+        "operationId": "ingest_documents_api_v1_rag_ingest_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestionSummary"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An ingestion is running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetailResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lab/catalog": {
+      "get": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Get Catalog",
+        "operationId": "get_catalog_api_v1_lab_catalog_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LabEvaluationCatalog"
+                  },
+                  "type": "array",
+                  "title": "Response Get Catalog Api V1 Lab Catalog Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lab/evaluation": {
+      "post": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Test different chunking strategies",
+        "operationId": "test_chunk_strategies_api_v1_lab_evaluation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationPromptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The answer, streamed as it is generated.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown strategy.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lab/ingest/strategies": {
+      "post": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Ingest the available strategies",
+        "operationId": "ingest_strategies_api_v1_lab_ingest_strategies_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lab/feedback": {
+      "post": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Relation feedback using strategy option",
+        "operationId": "save_feedback_api_v1_lab_feedback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrategyFeedBackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "Response Save Feedback Api V1 Lab Feedback Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DetailResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "DetailResponse",
+        "description": "Body of the errors raised as HTTP exceptions."
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "type": "string",
+            "title": "Error"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error",
+          "message"
+        ],
+        "title": "ErrorResponse",
+        "description": "Body of the errors raised by the RAG components."
+      },
+      "EvaluationPromptRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Query"
+          },
+          "strategy_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Strategy Name",
+            "description": "Key from the 'strategies' mapping, e.g. 'sentence'."
+          },
+          "chunk_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Size"
+          },
+          "chunk_overlap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Overlap"
+          },
+          "top_k": {
+            "type": "integer",
+            "title": "Top K",
+            "default": 5
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "query",
+          "strategy_name",
+          "chunk_size",
+          "chunk_overlap"
+        ],
+        "title": "EvaluationPromptRequest",
+        "description": "Request body for the chunking strategy evaluation endpoint.\n\nUnlike 'PromptRequest' (which always queries the single index built once\nat startup), this carries the chunking strategy/parameters the caller\nwants to test, so the index can be built dynamically against the\nmatching pgvector table for this request only."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "IngestionSummary": {
+        "properties": {
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          },
+          "chunks": {
+            "type": "integer",
+            "title": "Chunks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents",
+          "chunks"
+        ],
+        "title": "IngestionSummary",
+        "description": "Result of an ingestion run.\n\nAttributes:\n    documents: Number of distinct documents ingested.\n    chunks: Number of chunks written."
+      },
+      "LabEvaluationCatalog": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/Strategy"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "chunk_size": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "const": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Size"
+          },
+          "chunk_overlap": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  30,
+                  50,
+                  70
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Overlap"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "strategy",
+          "description",
+          "chunk_size",
+          "chunk_overlap"
+        ],
+        "title": "LabEvaluationCatalog",
+        "description": "Catalog entry returned to the client.\n\nBuilt from an 'EvaluationCatalog' ORM row (the base config enables\n'from_attributes'), so it exposes only the fields the frontend needs and\nkeeps internal details, such as the pgvector table name, out of the API."
+      },
+      "StatusResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "StatusResponse"
+      },
+      "Strategy": {
+        "type": "string",
+        "enum": [
+          "simple",
+          "sentence",
+          "recursive"
+        ],
+        "title": "Strategy",
+        "description": "Chunking strategies exposed by the evaluation catalog.\n\nValues match the 'strategy' column of the 'evaluation_catalog' table."
+      },
+      "StrategyFeedBackRequest": {
+        "properties": {
+          "strategy_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Strategy Id"
+          },
+          "is_useful": {
+            "type": "boolean",
+            "title": "Is Useful"
+          },
+          "feedback_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150,
+                "minLength": 1,
+                "description": "Plain text response feedback."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "strategy_id",
+          "is_useful"
+        ],
+        "title": "StrategyFeedBackRequest",
+        "description": "Strategy option feedback."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

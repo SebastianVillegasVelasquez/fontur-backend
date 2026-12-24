@@ -17,6 +17,8 @@ class _ProjectConfig(BaseSettings):
     DEBUG_MODE: bool = False
     ALLOWED_ORIGINS: str = "http://localhost:8080"
     ENVIRONMENT: str = "dev"
+    # Publishes /api/v1/openapi.json and /api/v1/docs
+    ENABLE_API_DOCS: bool = True
 
     # LLM
     LLM_KEY: str
