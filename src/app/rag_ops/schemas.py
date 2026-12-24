@@ -47,10 +47,16 @@ class DailyUsage(BaseModel):
     latency_p95_ms: int | None
 
 
+HealthStatus = Literal["ok", "warning", "critical"]
+
+
 class OpsSummary(BaseModel):
     window: TimeWindow
     generated_at: datetime
     production: ConfigurationSummary
+    index_health: HealthStatus | None = Field(
+        description="Null until the first reconciliation."
+    )
     indexed_configuration_count: int
     source_documents: DocumentTotals
     queries: QueryTotals

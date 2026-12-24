@@ -40,6 +40,7 @@ OWNED_TABLES = {
     "query_events",
     "ingestion_jobs",
     "ingestion_job_documents",
+    "index_health_snapshots",
 }
 
 

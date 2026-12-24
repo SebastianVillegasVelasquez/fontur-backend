@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.lab_evaluation.domain.models import StrategyFeedBack
 from app.rag_ops.configurations import PRODUCTION, count_chunks
+from app.rag_ops.index_health.service import get_index_health
 from app.rag_ops.models import QueryEvent
 from app.rag_ops.schemas import (
     ConfigurationResponse,
@@ -112,6 +113,7 @@ async def build_summary(session: AsyncSession, window: TimeWindow) -> OpsSummary
             **ConfigurationResponse.model_validate(PRODUCTION).model_dump(),
             chunk_count=chunks[PRODUCTION.id],
         ),
+        index_health=(await get_index_health(session)).status,
         indexed_configuration_count=sum(count > 0 for count in chunks.values()),
         source_documents=DocumentTotals(
             total=documents[0], added_in_window=documents[1]
