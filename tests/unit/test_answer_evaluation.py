@@ -1,4 +1,5 @@
 import asyncio
+import itertools
 import uuid
 from types import SimpleNamespace
 
@@ -56,8 +57,13 @@ def repository(session):
     return SQLAlchemyEvaluationRepository(AsyncSessionOverSqlite(session))
 
 
+# Postgres numbers the runs by itself; SQLite cannot.
+run_numbers = itertools.count(1)
+
+
 def new_run(**changes):
     values = {
+        "number": next(run_numbers),
         "llm_model": "llm",
         "embedding_model": "embedder",
         "reranker_model": "reranker",
@@ -124,7 +130,7 @@ class FakeReranker:
 
 class FakeChunks:
     async def search_similar(self, **_kwargs):
-        return [DocumentChunk(content="contexto", metadata={})]
+        return [DocumentChunk(content="contexto", metadata={"document_id": "a.md"})]
 
 
 class FakeLlm:

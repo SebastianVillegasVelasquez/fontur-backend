@@ -190,7 +190,9 @@ def test_a_job_interrupted_by_a_restart_fails_and_is_resumed(database, folder):
     async def scenario(client, app):
         path = await ingest(client)
         async with AsyncSession(app.state.async_engine) as session:
-            await session.execute(update(IngestionJob).values(status="running"))
+            await session.execute(
+                update(IngestionJob).values(status="running", started_at=func.now())
+            )
             await session.commit()
         queue = ingestion_queue(app, DocumentSource(folder), FakeEmbedder())
         async with running_jobs(app, queue):

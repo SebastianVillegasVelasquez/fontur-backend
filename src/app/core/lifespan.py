@@ -17,6 +17,12 @@ from app.core.models import (
 )
 from app.core.utils import DATA_DIR
 from app.lab_evaluation.seed.evaluation_catalog_seed import seed_evaluation_catalog
+from app.rag.evaluation.adapters.ragas_answer_judge import (
+    E5RagasEmbedding,
+    RagasAnswerJudge,
+    build_judge_llm,
+)
+from app.rag_ops.evaluations.queue import EvaluationQueue
 from app.rag_ops.ingestion.queue import IngestionQueue
 from app.rag_ops.ingestion.source import DocumentSource
 from app.rag_ops.query_recorder import QueryRecorder
@@ -78,7 +84,20 @@ async def lifespan(app: FastAPI):
                 source=app.state.document_source,
                 embedding_model=app.state.embedding_model,
                 embedding_model_name=app.state.config.EMBEDDING_MODEL,
-            )
+            ),
+            EvaluationQueue(
+                engine=app.state.async_engine,
+                embedding_model=app.state.embedding_model,
+                reranker=app.state.reranker,
+                # Patient with the rate limits: nobody is waiting for the answer.
+                llm=app.state.llm.with_options(max_retries=10),
+                judge=RagasAnswerJudge(
+                    llm=build_judge_llm(
+                        app.state.config.LLM_KEY, app.state.config.LLM_MODEL
+                    ),
+                    embeddings=E5RagasEmbedding(app.state.embedding_model),
+                ),
+            ),
         ],
     )
     job_runner.start()

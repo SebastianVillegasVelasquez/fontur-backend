@@ -1,12 +1,9 @@
 import uuid
-from datetime import datetime
 
 from sqlalchemy import (
     JSON,
     Boolean,
-    DateTime,
     ForeignKey,
-    Identity,
     Index,
     Integer,
     String,
@@ -15,6 +12,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.jobs import JobMixin
 from app.core.shared import BaseORMModel
 
 
@@ -29,23 +27,14 @@ class QueryEvent(BaseORMModel):
     chunk_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
-class IngestionJob(BaseORMModel):
+class IngestionJob(JobMixin, BaseORMModel):
     """Work on the index requested by an operator, run by the 'JobRunner'."""
 
     __tablename__ = "ingestion_jobs"
 
-    number: Mapped[int] = mapped_column(Integer, Identity(), unique=True)
     kind: Mapped[str] = mapped_column(String(16), nullable=False)
-    status: Mapped[str] = mapped_column(String(24), nullable=False, default="queued")
     configuration_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False)
     delete_missing: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    cancel_requested: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False
-    )
-    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    error_code: Mapped[str | None] = mapped_column(String(32))
-    error_message: Mapped[str | None] = mapped_column(Text)
 
 
 class IngestionJobDocument(BaseORMModel):
