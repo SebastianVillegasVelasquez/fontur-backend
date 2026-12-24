@@ -1,6 +1,5 @@
 import asyncio
 import uuid
-from datetime import UTC, datetime
 from itertools import groupby
 
 import structlog
@@ -13,13 +12,14 @@ from app.rag_ops.configurations import CONFIGURATIONS, ChunkingConfiguration
 from app.rag_ops.index_health.reconciliation import reconcile
 from app.rag_ops.ingestion.indexer import index_document
 from app.rag_ops.ingestion.source import DocumentError, DocumentSource
+from app.rag_ops.job_queue import SqlJobQueue
 from app.rag_ops.models import IngestionJob, IngestionJobDocument
 from app.rag_ops.runner import JobError
 
 logger = structlog.get_logger()
 
 
-class IngestionQueue:
+class IngestionQueue(SqlJobQueue):
     """The jobs that read the documents of the server and update the index."""
 
     def __init__(
@@ -29,34 +29,10 @@ class IngestionQueue:
         embedding_model: SentenceTransformer,
         embedding_model_name: str,
     ) -> None:
-        self._engine = engine
+        super().__init__(engine, IngestionJob)
         self._source = source
         self._embedding_model = embedding_model
         self._embedding_model_name = embedding_model_name
-
-    def _session(self) -> AsyncSession:
-        return AsyncSession(self._engine, expire_on_commit=False)
-
-    async def next_queued(self) -> tuple[datetime, uuid.UUID] | None:
-        async with self._session() as session:
-            row = await session.execute(
-                select(IngestionJob.created_at, IngestionJob.id)
-                .where(IngestionJob.status == "queued")
-                .order_by(IngestionJob.number)
-                .limit(1)
-            )
-            found = row.first()
-            return (found[0], found[1]) if found else None
-
-    async def is_cancel_requested(self, job_id: uuid.UUID) -> bool:
-        async with self._session() as session:
-            return bool(
-                await session.scalar(
-                    select(IngestionJob.cancel_requested).where(
-                        IngestionJob.id == job_id
-                    )
-                )
-            )
 
     async def mark_cancelled(self, job_id: uuid.UUID) -> None:
         async with self._session() as session:
@@ -69,35 +45,10 @@ class IngestionQueue:
                 .values(status="skipped")
             )
             await session.commit()
-        await self._update(job_id, status="cancelled", finished_at=datetime.now(UTC))
-
-    async def mark_failed(self, job_id: uuid.UUID, code: str, message: str) -> None:
-        await self._update(
-            job_id,
-            status="failed",
-            finished_at=datetime.now(UTC),
-            error_code=code,
-            error_message=message,
-        )
-
-    async def fail_interrupted(self) -> None:
-        async with self._session() as session:
-            running = await session.scalars(
-                select(IngestionJob.id).where(IngestionJob.status == "running")
-            )
-            job_ids = list(running)
-        for job_id in job_ids:
-            await self.mark_failed(job_id, "interrupted", "The server was restarted")
+        await super().mark_cancelled(job_id)
 
     async def run(self, job_id: uuid.UUID) -> None:
-        await self._update(
-            job_id,
-            status="running",
-            started_at=datetime.now(UTC),
-            finished_at=None,
-            error_code=None,
-            error_message=None,
-        )
+        await self._mark_running(job_id)
         async with self._session() as session:
             job = await session.get_one(IngestionJob, job_id)
         if job.kind == "reconciliation":
@@ -106,9 +57,7 @@ class IngestionQueue:
                     await reconcile(session, self._source, self._embedding_model_name)
                 )
                 await session.commit()
-            await self._update(
-                job_id, status="completed", finished_at=datetime.now(UTC)
-            )
+            await self._mark_finished(job_id, "completed")
         else:
             await self._ingest(job)
 
@@ -147,10 +96,8 @@ class IngestionQueue:
                     IngestionJobDocument.status == "failed",
                 )
             )
-        await self._update(
-            job.id,
-            status="completed_with_errors" if failed else "completed",
-            finished_at=datetime.now(UTC),
+        await self._mark_finished(
+            job.id, "completed_with_errors" if failed else "completed"
         )
 
     async def _plan(
@@ -265,10 +212,3 @@ class IngestionQueue:
             .values(attempts=IngestionJobDocument.attempts + 1, **values)
         )
         await session.commit()
-
-    async def _update(self, job_id: uuid.UUID, **values) -> None:
-        async with self._session() as session:
-            await session.execute(
-                update(IngestionJob).where(IngestionJob.id == job_id).values(**values)
-            )
-            await session.commit()
