@@ -41,6 +41,10 @@ async def lifespan(app: FastAPI):
 
     logger.info("Turning on the system!")
 
+    if not app.state.config.OPS_API_KEY:
+        # The API answers as if the key were wrong, so this is the only notice.
+        logger.warning("ops_api_key_not_configured", effect="operator routes closed")
+
     logger.info("Loading the embedding model...")
 
     start = time.perf_counter()
