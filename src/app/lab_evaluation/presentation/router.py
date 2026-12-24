@@ -29,6 +29,7 @@ from app.lab_evaluation.use_cases.lab_answer_query import (
     LabAnswerQueryInput,
 )
 from app.lab_evaluation.use_cases.strategy_feedback import StrategyFeedBackUseCase
+from app.rag_ops.security import OPERATOR_RESPONSES, require_operator
 
 router = APIRouter(prefix="/lab", tags=["lab"])
 
@@ -68,6 +69,8 @@ async def test_chunk_strategies(
     path="/ingest/strategies",
     status_code=202,
     summary="Ingest the available strategies",
+    dependencies=[Depends(require_operator)],
+    responses=OPERATOR_RESPONSES,
 )
 async def ingest_strategies(
     background: BackgroundTasks,

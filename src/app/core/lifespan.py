@@ -14,6 +14,7 @@ from app.core.models import (
     build_reranker_model,
 )
 from app.lab_evaluation.seed.evaluation_catalog_seed import seed_evaluation_catalog
+from app.rag_ops.query_recorder import QueryRecorder
 
 
 @asynccontextmanager
@@ -59,6 +60,7 @@ async def lifespan(app: FastAPI):
     app.state.async_engine = build_async_engine(config=app.state.config)
 
     await seed_evaluation_catalog(engine=app.state.async_engine)
+    app.state.query_recorder = QueryRecorder(engine=app.state.async_engine)
 
     logger.info("System turned on successfully!")
 
@@ -70,6 +72,7 @@ async def lifespan(app: FastAPI):
     del app.state.embedding_model
     del app.state.reranker
     logger.info("Model deleted successfully!")
+    await app.state.query_recorder.flush()
     logger.info("Closing the database connection...")
     await app.state.async_engine.dispose()
     logger.info("System turned off successfully!")

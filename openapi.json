@@ -65,8 +65,33 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong operator key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetailResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no operator key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetailResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ]
       }
     },
     "/api/v1/rag": {
@@ -130,6 +155,26 @@
               }
             }
           },
+          "401": {
+            "description": "Missing or wrong operator key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetailResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no operator key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetailResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "An ingestion is running.",
             "content": {
@@ -140,7 +185,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ]
       }
     },
     "/api/v1/lab/catalog": {
@@ -236,8 +286,33 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or wrong operator key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetailResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no operator key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetailResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ]
       }
     },
     "/api/v1/lab/feedback": {
@@ -281,10 +356,316 @@
           }
         }
       }
+    },
+    "/api/v1/ops/session": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Check the operator key",
+        "operationId": "check_session_api_v1_ops_session_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ops/summary": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Usage and index indicators",
+        "operationId": "get_summary_api_v1_ops_summary_get",
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "24h",
+                "7d",
+                "30d",
+                "90d"
+              ],
+              "type": "string",
+              "default": "7d",
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ops/configurations": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Chunking configurations",
+        "operationId": "list_configurations_api_v1_ops_configurations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConfigurationSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Configurations Api V1 Ops Configurations Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "ConfigurationSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "examples": [
+              "recursive-256-20"
+            ]
+          },
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "chunk_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Size"
+          },
+          "chunk_overlap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Overlap"
+          },
+          "is_production": {
+            "type": "boolean",
+            "title": "Is Production"
+          },
+          "chunk_count": {
+            "type": "integer",
+            "title": "Chunk Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "strategy",
+          "chunk_size",
+          "chunk_overlap",
+          "is_production",
+          "chunk_count"
+        ],
+        "title": "ConfigurationSummary"
+      },
+      "DailyUsage": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "queries": {
+            "type": "integer",
+            "title": "Queries"
+          },
+          "latency_p95_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency P95 Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "queries",
+          "latency_p95_ms"
+        ],
+        "title": "DailyUsage"
+      },
       "DetailResponse": {
         "properties": {
           "detail": {
@@ -298,6 +679,24 @@
         ],
         "title": "DetailResponse",
         "description": "Body of the errors raised as HTTP exceptions."
+      },
+      "DocumentTotals": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "added_in_window": {
+            "type": "integer",
+            "title": "Added In Window"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "added_in_window"
+        ],
+        "title": "DocumentTotals"
       },
       "ErrorResponse": {
         "properties": {
@@ -369,6 +768,34 @@
         ],
         "title": "EvaluationPromptRequest",
         "description": "Request body for the chunking strategy evaluation endpoint.\n\nUnlike 'PromptRequest' (which always queries the single index built once\nat startup), this carries the chunking strategy/parameters the caller\nwants to test, so the index can be built dynamically against the\nmatching pgvector table for this request only."
+      },
+      "FeedbackTotals": {
+        "properties": {
+          "positive_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Positive Rate"
+          },
+          "vote_count": {
+            "type": "integer",
+            "title": "Vote Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "positive_rate",
+          "vote_count"
+        ],
+        "title": "FeedbackTotals",
+        "description": "Votes given in the chunking laboratory. The chat does not collect votes."
       },
       "HTTPValidationError": {
         "properties": {
@@ -456,6 +883,140 @@
         ],
         "title": "LabEvaluationCatalog",
         "description": "Catalog entry returned to the client.\n\nBuilt from an 'EvaluationCatalog' ORM row (the base config enables\n'from_attributes'), so it exposes only the fields the frontend needs and\nkeeps internal details, such as the pgvector table name, out of the API."
+      },
+      "OpsSummary": {
+        "properties": {
+          "window": {
+            "type": "string",
+            "enum": [
+              "24h",
+              "7d",
+              "30d",
+              "90d"
+            ],
+            "title": "Window"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "production": {
+            "$ref": "#/components/schemas/ConfigurationSummary"
+          },
+          "indexed_configuration_count": {
+            "type": "integer",
+            "title": "Indexed Configuration Count"
+          },
+          "source_documents": {
+            "$ref": "#/components/schemas/DocumentTotals"
+          },
+          "queries": {
+            "$ref": "#/components/schemas/QueryTotals"
+          },
+          "latency_p95_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency P95 Ms",
+            "description": "Answered queries only."
+          },
+          "zero_result_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zero Result Rate",
+            "description": "Queries that reached the model without any chunk."
+          },
+          "feedback": {
+            "$ref": "#/components/schemas/FeedbackTotals"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/DailyUsage"
+            },
+            "type": "array",
+            "title": "Daily",
+            "description": "One item per day, in Bogota time."
+          }
+        },
+        "type": "object",
+        "required": [
+          "window",
+          "generated_at",
+          "production",
+          "indexed_configuration_count",
+          "source_documents",
+          "queries",
+          "latency_p95_ms",
+          "zero_result_rate",
+          "feedback",
+          "daily"
+        ],
+        "title": "OpsSummary"
+      },
+      "Problem": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "default": "about:blank"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "Problem"
+      },
+      "QueryTotals": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "failed",
+          "cancelled"
+        ],
+        "title": "QueryTotals"
       },
       "StatusResponse": {
         "properties": {
@@ -554,6 +1115,12 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "operatorKey": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }

@@ -27,6 +27,7 @@ def get_answer_query(
         llm_model=state.config.LLM_MODEL,
         top_n=state.config.RERANKER_TOP_N,
         similarity_cutoff=state.config.RERANK_SIMILARITY_CUTOFF,
+        on_finished=state.query_recorder.record,
     )
 
 

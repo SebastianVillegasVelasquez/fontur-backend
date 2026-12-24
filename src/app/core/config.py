@@ -19,6 +19,8 @@ class _ProjectConfig(BaseSettings):
     ENVIRONMENT: str = "dev"
     # Publishes /api/v1/openapi.json and /api/v1/docs
     ENABLE_API_DOCS: bool = True
+    # Shared key of the operators console. The protected routes stay closed without it.
+    OPS_API_KEY: str | None = None
 
     # LLM
     LLM_KEY: str
