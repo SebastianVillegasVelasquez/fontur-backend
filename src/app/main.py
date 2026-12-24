@@ -12,11 +12,23 @@ from app.core.exceptions import (
     UnknownChunkingStrategyError,
 )
 from app.core.lifespan import lifespan
+from app.core.schemas import StatusResponse
 from app.lab_evaluation.presentation.router import router as lab_router
 from app.rag.evaluation.presentation.router import router as eval_router
 from app.rag.presentation.router import router as rag_router
 
-app = FastAPI(lifespan=lifespan)
+# Both live under /api/v1, the only prefix the reverse proxy sends to the backend.
+_docs_enabled = get_config().ENABLE_API_DOCS
+
+app = FastAPI(
+    title="Fontur Tutor API",
+    description="Virtual tutor of the PCTUR training program.",
+    version="1.0.0",
+    lifespan=lifespan,
+    openapi_url="/api/v1/openapi.json" if _docs_enabled else None,
+    docs_url="/api/v1/docs" if _docs_enabled else None,
+    redoc_url=None,
+)
 
 app.add_middleware(
     CORSMiddleware,  # type: ignore
@@ -46,8 +58,8 @@ async def rag_exception_handler(_request: Request, exc: RagException):
     )
 
 
-@app.get("/api/v1/health")
-async def health_check():
+@app.get("/api/v1/health", tags=["health"])
+async def health_check() -> StatusResponse:
     return {"status": "ok"}
 
 

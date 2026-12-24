@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends
-from fastapi.responses import StreamingResponse
+from fastapi.responses import PlainTextResponse, StreamingResponse
 from sentence_transformers import SentenceTransformer
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
@@ -10,6 +10,7 @@ from app.core.dependencies import (
     get_async_session,
     get_embedding_model,
 )
+from app.core.schemas import ErrorResponse, StatusResponse
 from app.lab_evaluation.domain.services import get_catalog_from_db
 from app.lab_evaluation.domain.strategy_ingestor import (
     build_run_ingestion,
@@ -20,6 +21,7 @@ from app.lab_evaluation.presentation.dependencies import (
 )
 from app.lab_evaluation.presentation.schemas import (
     EvaluationPromptRequest,
+    LabEvaluationCatalog,
     StrategyFeedBackRequest,
 )
 from app.lab_evaluation.use_cases.lab_answer_query import (
@@ -28,16 +30,23 @@ from app.lab_evaluation.use_cases.lab_answer_query import (
 )
 from app.lab_evaluation.use_cases.strategy_feedback import StrategyFeedBackUseCase
 
-router = APIRouter(prefix="/lab")
+router = APIRouter(prefix="/lab", tags=["lab"])
 
 
 @router.get("/catalog", status_code=200)
-async def get_catalog(session: Annotated[AsyncSession, Depends(get_async_session)]):
+async def get_catalog(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> list[LabEvaluationCatalog]:
     return await get_catalog_from_db(session=session)
 
 
 @router.post(
-    "/evaluation", status_code=200, summary="Test different chunking strategies"
+    "/evaluation",
+    status_code=200,
+    summary="Test different chunking strategies",
+    response_class=PlainTextResponse,
+    response_description="The answer, streamed as it is generated.",
+    responses={400: {"model": ErrorResponse, "description": "Unknown strategy."}},
 )
 async def test_chunk_strategies(
     request: EvaluationPromptRequest,
@@ -64,7 +73,7 @@ async def ingest_strategies(
     background: BackgroundTasks,
     embedding_model: Annotated[SentenceTransformer, Depends(get_embedding_model)],
     engine: Annotated[AsyncEngine, Depends(get_async_engine)],
-):
+) -> StatusResponse:
     background.add_task(
         build_run_ingestion(embedding_model=embedding_model, engine=engine)
     )
@@ -79,7 +88,7 @@ async def save_feedback(
     use_case: Annotated[
         StrategyFeedBackUseCase, Depends(get_strategy_feedback_use_case)
     ],
-):
+) -> str:
 
     response = await use_case.execute(data=data)
 
