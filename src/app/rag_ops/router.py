@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.dependencies import get_async_session
 from app.core.schemas import StatusResponse
 from app.rag_ops.configurations import CONFIGURATIONS, count_chunks
+from app.rag_ops.ingestion.router import router as ingestion_router
 from app.rag_ops.problems import Problem, problem_responses
 from app.rag_ops.schemas import (
     ConfigurationResponse,
@@ -31,6 +32,9 @@ router = APIRouter(
         "default": {"model": Problem, "description": "Error."},
     },
 )
+
+
+router.include_router(ingestion_router)
 
 
 @router.get("/session", summary="Check the operator key")

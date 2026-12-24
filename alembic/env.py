@@ -38,6 +38,8 @@ OWNED_TABLES = {
     "rag_evaluation_runs",
     "rag_evaluation_results",
     "query_events",
+    "ingestion_jobs",
+    "ingestion_job_documents",
 }
 
 
