@@ -72,3 +72,16 @@ class IngestionJobDocument(BaseORMModel):
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     error_code: Mapped[str | None] = mapped_column(String(32))
     error_message: Mapped[str | None] = mapped_column(Text)
+
+
+class IndexHealthSnapshot(BaseORMModel):
+    """Result of one reconciliation between the index and the directory."""
+
+    __tablename__ = "index_health_snapshots"
+
+    total_chunks: Mapped[int] = mapped_column(Integer, nullable=False)
+    orphan_chunks: Mapped[int] = mapped_column(Integer, nullable=False)
+    duplicate_chunks: Mapped[int] = mapped_column(Integer, nullable=False)
+    stale_documents: Mapped[int] = mapped_column(Integer, nullable=False)
+    unindexed_documents: Mapped[int] = mapped_column(Integer, nullable=False)
+    embedding_model_mismatch: Mapped[int] = mapped_column(Integer, nullable=False)

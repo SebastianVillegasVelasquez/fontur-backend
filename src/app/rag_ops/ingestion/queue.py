@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.rag.domain.models import RawDocument
 from app.rag_ops.configurations import CONFIGURATIONS, ChunkingConfiguration
+from app.rag_ops.index_health.reconciliation import reconcile
 from app.rag_ops.ingestion.indexer import index_document
 from app.rag_ops.ingestion.source import DocumentError, DocumentSource
 from app.rag_ops.models import IngestionJob, IngestionJobDocument
@@ -99,7 +100,17 @@ class IngestionQueue:
         )
         async with self._session() as session:
             job = await session.get_one(IngestionJob, job_id)
-        await self._ingest(job)
+        if job.kind == "reconciliation":
+            async with self._session() as session:
+                session.add(
+                    await reconcile(session, self._source, self._embedding_model_name)
+                )
+                await session.commit()
+            await self._update(
+                job_id, status="completed", finished_at=datetime.now(UTC)
+            )
+        else:
+            await self._ingest(job)
 
     async def _ingest(self, job: IngestionJob) -> None:
         configurations = [CONFIGURATIONS[id_] for id_ in job.configuration_ids]

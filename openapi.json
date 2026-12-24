@@ -1021,6 +1021,148 @@
         }
       }
     },
+    "/api/v1/ops/index-health": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Result of the last reconciliation",
+        "operationId": "read_index_health_api_v1_ops_index_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexHealth"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ops/index-health/reconciliations": {
+      "post": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Compare the index with the data directory",
+        "operationId": "start_reconciliation_api_v1_ops_index_health_reconciliations_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestionJobResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no operator key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A reconciliation has not finished.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/ops/session": {
       "get": {
         "tags": [
@@ -1546,6 +1688,89 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "IndexHealth": {
+        "properties": {
+          "last_reconciled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Reconciled At",
+            "description": "Null if it never ran."
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "warning",
+                  "critical"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "The worst of the checks."
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/IndexHealthCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last_reconciled_at",
+          "status",
+          "checks"
+        ],
+        "title": "IndexHealth"
+      },
+      "IndexHealthCheck": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "orphan_chunks",
+              "duplicate_chunks",
+              "stale_documents",
+              "unindexed_documents",
+              "embedding_model_mismatch"
+            ],
+            "title": "Key"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "count",
+          "status"
+        ],
+        "title": "IndexHealthCheck"
+      },
       "IngestionDocumentPage": {
         "properties": {
           "items": {
@@ -1917,6 +2142,23 @@
           "production": {
             "$ref": "#/components/schemas/ConfigurationSummary"
           },
+          "index_health": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "warning",
+                  "critical"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index Health",
+            "description": "Null until the first reconciliation."
+          },
           "indexed_configuration_count": {
             "type": "integer",
             "title": "Indexed Configuration Count"
@@ -1970,6 +2212,7 @@
           "window",
           "generated_at",
           "production",
+          "index_health",
           "indexed_configuration_count",
           "source_documents",
           "queries",
