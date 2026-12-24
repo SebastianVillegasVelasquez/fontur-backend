@@ -83,7 +83,6 @@ async def count_chunks(session: AsyncSession) -> dict[str, int]:
     for configuration in CONFIGURATIONS.values():
         counts[configuration.id] = 0
         if configuration.model.__tablename__ in tables:
-            counts[configuration.id] = await session.scalar(
-                select(func.count()).select_from(configuration.model)
-            )
+            query = select(func.count()).select_from(configuration.model)
+            counts[configuration.id] = (await session.execute(query)).scalar_one()
     return counts
