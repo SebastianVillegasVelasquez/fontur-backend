@@ -22,6 +22,8 @@ services:
     volumes:
       # Documents of the index. The console adds the uploaded ones here.
       - fontur_data:/app/src/app/data
+      # Models downloaded from Hugging Face, so a new container does not repeat it.
+      - huggingface_cache:/root/.cache/huggingface
     networks:
       - fontur-network
     depends_on:
@@ -55,3 +57,4 @@ networks:
 volumes:
   fontur_data:
   fontur_pgdata:
+  huggingface_cache:
