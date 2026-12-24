@@ -28,7 +28,7 @@ class _ProjectConfig(BaseSettings):
     EMBEDDING_MODEL: str
 
     # Reranker (semantic narrowing stage, runs locally, no LLM/API calls)
-    RERANKER_MODEL: str
+    RERANKER_MODEL: str = "BAAI/bge-reranker-v2-m3"
     RERANKER_TOP_N: int = 3
     RERANK_SIMILARITY_CUTOFF: float | None = None
 

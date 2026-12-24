@@ -3,13 +3,237 @@ id = "q001"
 question = "¿Cuántos momentos tiene el curso?"
 
 [[questions.evidence]]
-document_id = "01_El_curso_y_los_tres_momentos.md"
+document_id = "ingesta/02_Como_funciona_para_el_estudiante/01_El_curso_y_los_tres_momentos.md"
 text = '''Cada unidad te lleva por tres momentos.'''
 
 [[questions]]
 id = "q002"
-question = "¿Cuánto vale cada momento?"
+question = "¿A cuántas unidades equivale un crédito?"
 
 [[questions.evidence]]
-document_id = "01_El_curso_y_los_tres_momentos.md"
+document_id = "ingesta/02_Como_funciona_para_el_estudiante/01_El_curso_y_los_tres_momentos.md"
 text = '''Un crédito equivale a una unidad'''
+
+[[questions]]
+id = "q003"
+question = "¿Qué entidades están detrás del PCTUR?"
+
+[[questions.evidence]]
+document_id = "ingesta/01_Contexto_del_proyecto/01_Que_es_PCTUR.md"
+text = '''es una iniciativa del **Ministerio de Comercio, Industria y Turismo (MinCIT) y FONTUR**'''
+
+[[questions]]
+id = "q004"
+question = "¿En qué página están los cursos virtuales?"
+
+[[questions.evidence]]
+document_id = "ingesta/01_Contexto_del_proyecto/01_Que_es_PCTUR.md"
+text = '''en la plataforma del MinCIT (aprendeturismo.mincit.gov.co)'''
+
+[[questions]]
+id = "q005"
+question = "¿A quién va dirigido el programa?"
+
+[[questions.evidence]]
+document_id = "ingesta/01_Contexto_del_proyecto/01_Que_es_PCTUR.md"
+text = '''desde gerentes y empresarios hasta propietarios de pequeños negocios, artesanos, guías comunitarios'''
+
+[[questions]]
+id = "q006"
+question = "¿Cuántas horas dura el nivel B1 de inglés?"
+
+[[questions.evidence]]
+document_id = "ingesta/01_Contexto_del_proyecto/02_Componentes_cursos_y_creditos.md"
+text = '''Nivel A1 (~105 h) · Nivel A2 (~128 h) · Nivel B1 (~205 h) · Nivel B2 (~234 h)'''
+
+[[questions]]
+id = "q007"
+question = "¿Hay algún curso sobre avistamiento de aves?"
+
+[[questions.evidence]]
+document_id = "ingesta/01_Contexto_del_proyecto/02_Componentes_cursos_y_creditos.md"
+text = '''Guianza Turística para el Avistamiento de Aves'''
+
+[[questions]]
+id = "q008"
+question = "¿Qué es el Curso 0?"
+
+[[questions.evidence]]
+document_id = "ingesta/01_Contexto_del_proyecto/02_Componentes_cursos_y_creditos.md"
+text = '''Curso introductorio (contexto) que presenta los tres pilares transversales'''
+
+[[questions]]
+id = "q009"
+question = "¿Qué es la Acción Sin Daño?"
+
+[[questions.evidence]]
+document_id = "ingesta/01_Contexto_del_proyecto/03_Glosario_del_proyecto.md"
+text = '''enfoque que anticipa impactos no deseados'''
+
+[[questions]]
+id = "q010"
+question = "¿Qué se hace en el momento 2?"
+
+[[questions.evidence]]
+document_id = "ingesta/02_Como_funciona_para_el_estudiante/01_El_curso_y_los_tres_momentos.md"
+text = '''Aquí trabajas con situaciones reales del turismo colombiano.'''
+
+[[questions]]
+id = "q011"
+question = "¿Qué hago en el momento 3?"
+
+[[questions.evidence]]
+document_id = "ingesta/02_Como_funciona_para_el_estudiante/01_El_curso_y_los_tres_momentos.md"
+text = '''Aquí llevas lo aprendido a tu propia realidad: tu negocio, tu destino, tu comunidad.'''
+
+[[questions]]
+id = "q012"
+question = "¿Cuántas preguntas tiene la evaluación de entrada y cuenta para la nota?"
+
+[[questions.evidence]]
+document_id = "ingesta/02_Como_funciona_para_el_estudiante/02_Como_estudiar_avanzar_y_certificarte.md"
+text = '''10 preguntas de selección múltiple, un intento, **no te califica**'''
+
+[[questions]]
+id = "q013"
+question = "¿Cuánto necesito para aprobar y cuántos intentos tengo?"
+
+[[questions.evidence]]
+document_id = "ingesta/02_Como_funciona_para_el_estudiante/02_Como_estudiar_avanzar_y_certificarte.md"
+text = '''Necesitas **mínimo 80 de 100** para aprobar. Tienes **hasta 3 intentos**'''
+
+[[questions]]
+id = "q014"
+question = "¿Qué insignias o niveles voy ganando en el curso?"
+
+[[questions.evidence]]
+document_id = "ingesta/02_Como_funciona_para_el_estudiante/02_Como_estudiar_avanzar_y_certificarte.md"
+text = '''Explorador (M1) → Viajero (M2) → Guía (M3 + evaluación aprobada)'''
+
+[[questions]]
+id = "q015"
+question = "¿Qué dimensiones tiene la sostenibilidad turística?"
+
+[[questions.evidence]]
+document_id = "ingesta/03_Los_tres_pilares_transversales/01_Los_tres_pilares.md"
+text = '''Dimensiones: ambiental, social/cultural, económica y de gobernanza (institucional).'''
+
+[[questions]]
+id = "q016"
+question = "¿Qué tipos de barreras de accesibilidad existen?"
+
+[[questions.evidence]]
+document_id = "ingesta/03_Los_tres_pilares_transversales/01_Los_tres_pilares.md"
+text = '''tipología de barreras —actitudinales, de comunicación, físicas, de transporte—'''
+
+[[questions]]
+id = "q017"
+question = "¿Necesito tener un profesor o cumplir un horario?"
+
+[[questions.evidence]]
+document_id = "ingesta/05_Preguntas_frecuentes_del_estudiante/01_FAQ.md"
+text = '''No. Los cursos son autoguiados y avanzas a tu ritmo.'''
+
+[[questions]]
+id = "q018"
+question = "¿Por qué no me deja pasar al siguiente momento?"
+
+[[questions.evidence]]
+document_id = "ingesta/05_Preguntas_frecuentes_del_estudiante/01_FAQ.md"
+text = '''Porque primero debes completar las actividades del momento en el que estás.'''
+
+[[questions]]
+id = "q019"
+question = "¿Me puedes dar la respuesta de una pregunta del examen?"
+
+[[questions.evidence]]
+document_id = "ingesta/05_Preguntas_frecuentes_del_estudiante/01_FAQ.md"
+text = '''No puedo dártela, pero sí te explico el tema y te doy un ejemplo'''
+
+[[questions]]
+id = "q020"
+question = "Tengo un problema técnico con la plataforma, ¿qué hago?"
+
+[[questions.evidence]]
+document_id = "ingesta/05_Preguntas_frecuentes_del_estudiante/01_FAQ.md"
+text = '''Te recomiendo escribir a la coordinación del programa o al soporte de la plataforma'''
+
+[[questions]]
+id = "q021"
+question = "¿Cuándo uso there is y there are?"
+
+[[questions.evidence]]
+document_id = "ingesta/informacion_ingles/DA Inglés A1.docx"
+text = '''Las expresiones there is y there are se utilizan para indicar que un lugar, una persona o un objeto existe'''
+
+[[questions]]
+id = "q022"
+question = "¿Cuándo se dice how much y cuándo how many?"
+
+[[questions.evidence]]
+document_id = "ingesta/informacion_ingles/DA Inglés A1.docx"
+text = '''How much...? se utiliza con sustantivos incontables y también para preguntar el precio de un producto.'''
+
+[[questions]]
+id = "q023"
+question = "¿Cómo recomiendo qué ropa llevar según el clima en inglés?"
+
+[[questions.evidence]]
+document_id = "ingesta/informacion_ingles/DA Inglés A1.docx"
+text = '''Cuando queremos recomendar la ropa o los accesorios adecuados según las condiciones meteorológicas, utilizamos el verbo modal should.'''
+
+[[questions]]
+id = "q024"
+question = "¿Cómo digo en inglés lo que está permitido o prohibido?"
+
+[[questions.evidence]]
+document_id = "ingesta/informacion_ingles/DA Inglés A1.docx"
+text = '''Los verbos can y can't permiten indicar lo que está permitido o prohibido en un entorno turístico.'''
+
+[[questions]]
+id = "q025"
+question = "Después de enjoy, ¿el verbo va con -ing o con to?"
+
+[[questions.evidence]]
+document_id = "ingesta/informacion_ingles/DA Inglés A2.docx"
+text = '''Verbs of preference are followed by the gerund: I enjoy hiking (not to hike).'''
+
+[[questions]]
+id = "q026"
+question = "¿Se pregunta how much nights o how many nights?"
+
+[[questions.evidence]]
+document_id = "ingesta/informacion_ingles/DA Inglés A2.docx"
+text = '''Nights, rooms and guests are countable: For how many nights? (not how much).'''
+
+[[questions]]
+id = "q027"
+question = "¿Qué es el estilo indirecto básico y en qué situación se practica?"
+
+[[questions.evidence]]
+document_id = "ingesta/informacion_ingles/DA Inglés B1.pdf"
+text = '''reconocer y usar el estilo indirecto básico (reported speech)'''
+
+[[questions]]
+id = "q028"
+question = "¿Cómo me disculpo formalmente en inglés por un cambio de planes?"
+
+[[questions.evidence]]
+document_id = "ingesta/informacion_ingles/DA Inglés B1.pdf"
+text = '''present perfect (we have moved / we have arranged) para el cambio'''
+
+[[questions]]
+id = "q029"
+question = "¿Cómo digo en inglés que hay poca posibilidad de que pase algo?"
+
+[[questions.evidence]]
+document_id = "ingesta/informacion_ingles/DA Inglés B2.docx"
+text = '''There is little chance that the flight will be missed.'''
+
+[[questions]]
+id = "q030"
+question = "¿Cómo paso a voz pasiva la frase the supervisor can waive the fee?"
+
+[[questions.evidence]]
+document_id = "ingesta/informacion_ingles/DA Inglés B2.docx"
+text = '''“the supervisor can waive the fee” → “the fee can be waived”'''
